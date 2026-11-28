@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 import json
+from pathlib import Path
 import time
 from a4ai_project.agents.AgentsFactory import AgentType, AgentsFactory
 from a4ai_project.agents.agentic.AgentHarness import STOP, AgentHarness
@@ -203,9 +204,28 @@ class AgentRunner:
                             
             task_description = api.world.taskScorer.tasks[0].taskDescription   
                         
+            #TODO: need to improve communication and end episode.
+            #if episode is complete , need to inform agents, so they can complete smoothly and we can analyze blackboard to learn and produce episodic memory                        
+            
+            #TODO: need to show in the UI the score and completion cards
+            #TODO: need to dynamically assign name
+            #TODO: clean all the rubish code 
             # players = self._create_agents(agent_type=AgentType.BlackboardAgenticPlayer, seed = seed, api= api, numSteps=numSteps,model=model)
-            blackboard = Blackboard(router=RouterSystem1())
-            print("Blackboard database: " + str(blackboard.db_path.resolve()))
+            blackboard = Blackboard(router=RouterSystem1(), drop_tables=True)
+            Path(api.FRAME_DIR).mkdir(parents=True, exist_ok=True)
+            (Path(api.FRAME_DIR) / "agents.json").write_text("[]", encoding="utf-8")
+            (Path(api.FRAME_DIR) / "run.json").write_text(
+                json.dumps(
+                    {
+                        "scenario": scenarioName,
+                        "difficulty": difficultyStr,
+                        "agents": numUserAgents,
+                        "task": task_description,
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
             
             harnesses = {}
             for  idx in range(numUserAgents):
@@ -223,7 +243,7 @@ class AgentRunner:
             startTime = time.time()
             # response = player.invoke(task_description)
             
-            blackboard.broadcast_message("scenario", task_description)
+            blackboard.broadcast_message("system", task_description)
             finished = None
             finished_by = None
             with ThreadPoolExecutor(max_workers=len(harnesses)) as pool:
@@ -252,6 +272,8 @@ class AgentRunner:
             if finished is None:
                 raise RuntimeError("All harnesses exited without a FinishEpisode.")
 
+            blackboard.backup()
+            
             actions_succeeded = sum(harness.agent.actions_succeeded for harness in harnesses.values())
             actions_failed = sum(harness.agent.actions_failed for harness in harnesses.values())
             response = {

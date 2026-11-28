@@ -8,9 +8,8 @@ from pathlib import Path
 import sqlite3
 
 
-def default_blackboard_path() -> Path:
-    return Path("blackboard-v2.sqlite")
-
+# def default_blackboard_path() -> Path:
+#     return Path("blackboard.sqlite")
 
 @dataclass
 class BoardMessage:
@@ -25,14 +24,21 @@ class BoardMessage:
 @dataclass
 class Blackboard:
     router: RouterSystem1 = field(default_factory=RouterSystem1)
-    inboxes_by_topic: dict[str, Queue] = field(default_factory=dict)
-    db_path: Path = field(default_factory=default_blackboard_path)
+    inboxes_by_topic: dict[str, Queue] = field(default_factory=dict)        
+    db_path: Path = Path("blackboard.sqlite")
+    drop_tables: bool = False
+    # field(default_factory=default_blackboard_path)
         
     def __post_init__(self):
         self.db_path = Path(self.db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
             db.execute("PRAGMA journal_mode=WAL")
+            
+            if self.drop_tables:
+                print(f"drop_tables is enabled -> dropping tables...")
+                db.execute("DROP TABLE IF EXISTS messages")
+                
             db.execute(
                 """
                 CREATE TABLE IF NOT EXISTS messages (
@@ -42,13 +48,24 @@ class Blackboard:
                     created_at TEXT NOT NULL
                 )
                 """
-            )
-            db.execute("DELETE FROM messages")
+            )        
 
+    def backup(self) -> str:
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        path_db_backup = Path(f"blackboard-{stamp}.sqlite")
+        path_db_backup.parent.mkdir(parents=True, exist_ok=True)
+       
+        print(f"backing-up database into: {path_db_backup}")
+        with self._connection() as source, sqlite3.connect(path_db_backup) as destination:
+            source.backup(destination)
+
+        return str(path_db_backup)
+              
     @contextmanager
-    def _connection(self) -> Iterator[sqlite3.Connection]:
+    def _connection(self, db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
         """Open a connection on the calling thread and close it before returning."""
-        connection = sqlite3.connect(self.db_path, autocommit=True)
+        db_path  = db_path if  db_path  else  self.db_path        
+        connection = sqlite3.connect(db_path, autocommit=True)
         try:
             connection.execute("PRAGMA busy_timeout=5000")
             yield connection
@@ -94,7 +111,7 @@ class Blackboard:
         message = self._publish_message(author=author, message = message, destination = "broadcast")
         return message
     
-    def read_messages(self, limit: int | None = None):
+    def read_messages(self, limit: int | None = None) -> list[BoardMessage]:
         with self._connection() as db:
             if limit is None:
                 cursor = db.execute("SELECT * FROM messages ORDER BY id DESC")
@@ -103,7 +120,14 @@ class Blackboard:
                     "SELECT * FROM messages ORDER BY id DESC LIMIT ?",
                     (limit,),
                 )
-            return cursor.fetchall()
+            
+            rows = cursor.fetchall()
+            messages = []
+            
+            for id, author, body, created_at in rows:
+                messages.append(BoardMessage(id, author, body, created_at))    
+                
+            return messages
     
     # async def wait(self, agent: Any, timeout_seconds: float) -> bool:
     #     try:

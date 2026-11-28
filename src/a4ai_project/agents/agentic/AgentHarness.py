@@ -1,6 +1,7 @@
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from queue import Empty, Queue
 from time import perf_counter
 from typing import Any
@@ -34,7 +35,34 @@ class AgentHarness:
                                         max_num_steps=self.max_num_steps,
                                         blackboard = self.blackboard                                                                                 
                                         )
-        self.queue = self.blackboard.subscribe(self.agent)        
+        self.uuid = self.agent.uuid
+        self._save_identity()
+        self.queue = self.blackboard.subscribe(self.agent)
+
+    def _save_identity(self) -> None:
+        """Write this agent's name, index, and uuid beside its frames."""
+        frame_dir = getattr(self.environment, "FRAME_DIR", None)
+        if not frame_dir:
+            return
+        path = Path(frame_dir) / "agents.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            agents = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+        except json.JSONDecodeError:
+            agents = []
+        if not isinstance(agents, list):
+            agents = []
+        world_agent = self.environment.ui[self.agent_idx].currentAgent
+        record = {
+            "idx": self.agent_idx,
+            "name": getattr(world_agent, "name", None),
+            "nickname": self.agent_nickname,
+            "uuid": self.uuid,
+        }
+        agents = [agent for agent in agents if agent.get("idx") != self.agent_idx]
+        agents.append(record)
+        agents.sort(key=lambda agent: agent["idx"])
+        path.write_text(json.dumps(agents), encoding="utf-8")
     
     def invoke(self) -> dict | None:
         timeout=30
