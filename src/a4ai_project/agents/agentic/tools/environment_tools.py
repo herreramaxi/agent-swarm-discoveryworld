@@ -71,7 +71,6 @@ def perform_action_in_environment(action: WorldAction| DialogueChoice , runtime:
         ],
     })
 
-#TODO: we need to figure it out if we need to broadcast events manually or just let the LLM to post it via tools
 @tool
 def tick_environment_world(runtime: ToolRuntime[AgentContext]):
     """Advances the world simulation by 1 step

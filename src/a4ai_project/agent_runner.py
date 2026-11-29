@@ -212,6 +212,8 @@ class AgentRunner:
             #TODO: clean all the rubish code 
             # players = self._create_agents(agent_type=AgentType.BlackboardAgenticPlayer, seed = seed, api= api, numSteps=numSteps,model=model)
             blackboard = Blackboard(router=RouterSystem1(), drop_tables=True)
+            
+            #All of these is for the dashboard, so when we run the evals we dont need store this info
             Path(api.FRAME_DIR).mkdir(parents=True, exist_ok=True)
             (Path(api.FRAME_DIR) / "agents.json").write_text("[]", encoding="utf-8")
             (Path(api.FRAME_DIR) / "run.json").write_text(
