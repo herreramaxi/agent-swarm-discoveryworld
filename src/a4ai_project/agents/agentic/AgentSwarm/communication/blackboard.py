@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from queue import Queue
 from typing import Any, Iterator
-from a4ai_project.communication.RouterSystem1 import RouterSystem1
+from a4ai_project.agents.agentic.AgentSwarm.communication.RouterSystem1 import RouterSystem1
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path

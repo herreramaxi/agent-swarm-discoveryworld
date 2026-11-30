@@ -1,4 +1,4 @@
-from a4ai_project.agents.agentic.context import AgentContext, AgentContext
+from a4ai_project.agents.agentic.AgentSwarm.agent_swarm_context import AgentSwarmContext, AgentSwarmContext
 from langchain.messages import ToolMessage
 from langchain.tools import ToolRuntime, tool
 from langgraph.types import Command
@@ -9,21 +9,21 @@ from a4ai_project.agents.shared_model import DialogueChoice, WorldAction
 
 
 @tool
-def list_available_actions(runtime: ToolRuntime[AgentContext]):
+def list_available_actions(runtime: ToolRuntime[AgentSwarmContext]):
     """List all the available actions an agent can perform in a given enviroment. 
     These actions would not change once the environment is created.
     """
     return runtime.context.environment.listKnownActions(limited=False)
 
 @tool
-def list_teleport_locations_available(runtime: ToolRuntime[AgentContext]):
+def list_teleport_locations_available(runtime: ToolRuntime[AgentSwarmContext]):
     """List all the available teleport locations an agent can use to teleport within a given enviroment. 
     These teleport locations would not change once the environment is created.
     """
     return runtime.context.environment.listTeleportLocationsDict()
 
 @tool
-def get_observation(runtime: ToolRuntime[AgentContext]):
+def get_observation(runtime: ToolRuntime[AgentSwarmContext]):
     """Observe your surroundings and public task progress.
     Pay attention to flag is_in_dialog. If the agent is in dialog means a dialogue action must be performed.
     """
@@ -38,7 +38,7 @@ def get_observation(runtime: ToolRuntime[AgentContext]):
     
 #TODO: maybe we should limit or cap to 1  valid action this tool via middleware
 @tool
-def perform_action_in_environment(action: WorldAction| DialogueChoice , runtime: ToolRuntime[AgentContext]):
+def perform_action_in_environment(action: WorldAction| DialogueChoice , runtime: ToolRuntime[AgentSwarmContext]):
     """Attempt one action in the environment.
 
     On failure, diagnose the returned message and choose a corrected or
@@ -72,7 +72,7 @@ def perform_action_in_environment(action: WorldAction| DialogueChoice , runtime:
     })
 
 @tool
-def tick_environment_world(runtime: ToolRuntime[AgentContext]):
+def tick_environment_world(runtime: ToolRuntime[AgentSwarmContext]):
     """Advances the world simulation by 1 step
     
     Important:
@@ -108,7 +108,7 @@ def tick_environment_world(runtime: ToolRuntime[AgentContext]):
 #         return "The task is not completed yet, pending items are still unfinished"   
     
 @tool
-def tick_environment_world_old(runtime: ToolRuntime[AgentContext]):
+def tick_environment_world_old(runtime: ToolRuntime[AgentSwarmContext]):
     """Advance the DiscoveryWorld simulation by one step.
 
     Call this tool only once per step, after every agent has performed exactly

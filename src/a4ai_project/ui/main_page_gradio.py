@@ -13,32 +13,23 @@ from urllib.parse import quote
 
 import gradio as gr
 
-from a4ai_project.communication.blackboard import BoardMessage
-from a4ai_project.ui.board_data import (
-    FRAMES_ROOT,
-    ROOT,
-    agent_identities,
-    latest_agent_frames,
-    latest_run_dir,
-    load_messages,
-    run_info,
-    task_text,
-)
-from a4ai_project.ui.board_view import BOARD_CSS, PANEL_HEIGHT, agent_fields, messages_html
+from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import BoardMessage
+from a4ai_project.ui.board_data_manager import FRAMES_ROOT, ROOT, BoardDataManager
+from a4ai_project.ui.board_view import BOARD_CSS, DARK_VARS, PANEL_HEIGHT, agent_fields, messages_html, scorecard_html, stats_html
 
 # Frames stay pixelated and letterboxed by CSS, so the viewports are not
 # resampled. The .bb-* message classes come from board_view.
 PAGE_CSS = BOARD_CSS + f"""
+.dark {{ {DARK_VARS} }}
 .bb-header {{ display: flex; align-items: center; justify-content: space-between; gap: 1rem; }}
-.bb-header h2 {{ margin: 0; }}
+.bb-header h2 {{ margin: 0; color: var(--bb-strong); }}
 .bb-badges {{ display: flex; flex-wrap: wrap; gap: 0.4rem; }}
-.bb-badge {{ display: inline-block; padding: 0.1rem 0.5rem; border-radius: 0.5rem; background: #f1f5f9; color: #475569; font-size: 0.8rem; font-weight: 600; }}
-.bb-task {{ height: 90px; overflow-y: auto; margin-top: 0.4rem; color: #6b7280; font-size: 0.9rem; }}
-.bb-caption {{ color: #6b7280; font-size: 0.85rem; margin-bottom: 0.3rem; }}
-.bb-panel {{ height: {PANEL_HEIGHT}px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 0.6rem; }}
+.bb-badge {{ display: inline-block; padding: 0.1rem 0.5rem; border-radius: 0.5rem; background: var(--bb-chip-bg); color: var(--bb-chip-text); font-size: 0.8rem; font-weight: 600; }}
+.bb-caption {{ color: var(--bb-muted); font-size: 0.85rem; margin-bottom: 0.3rem; }}
+.bb-panel {{ height: {PANEL_HEIGHT}px; overflow-y: auto; border: 1px solid var(--bb-border); border-radius: 0.5rem; padding: 0.6rem; }}
 .bb-grid {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }}
-.bb-card {{ border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; }}
-.bb-nick {{ font-weight: 700; }}
+.bb-card {{ border: 1px solid var(--bb-border); border-radius: 0.5rem; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; background: var(--bb-surface); }}
+.bb-nick {{ font-weight: 700; color: var(--bb-strong); }}
 .bb-frame {{ width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #111827; image-rendering: pixelated; border-radius: 0.25rem; cursor: zoom-in; }}
 .bb-dialog {{ padding: 0; border: none; border-radius: 0.5rem; background: #111827; max-width: 92vw; max-height: 92vh; }}
 .bb-dialog::backdrop {{ background: rgba(0, 0, 0, 0.7); }}
@@ -77,6 +68,27 @@ new MutationObserver(() => {
 """
 
 
+# The board HTML is replaced when a message arrives, which resets its scroll.
+# Follow the newest message while the reader is at the bottom; otherwise keep
+# their place so reading older messages is not interrupted.
+BOARD_SCROLL_JS = """
+let stick = true;
+let lastTop = 0;
+element.addEventListener('scroll', (event) => {
+    const panel = event.target;
+    if (!panel.classList || !panel.classList.contains('bb-panel')) return;
+    stick = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 40;
+    lastTop = panel.scrollTop;
+}, true);
+const follow = () => {
+    const panel = element.querySelector('.bb-panel');
+    if (panel) panel.scrollTop = stick ? panel.scrollHeight : lastTop;
+};
+new MutationObserver(follow).observe(element, { childList: true, subtree: true });
+follow();
+"""
+
+
 def badge(text: str) -> str:
     return f"<span class='bb-badge'>{html.escape(text)}</span>"
 
@@ -89,18 +101,17 @@ def frame_url(path: Path) -> str:
     return "/gradio_api/file=" + quote(path.resolve().as_posix(), safe="/:")
 
 
-def header_html(info: dict, agent_count: int, messages: list[BoardMessage]) -> str:
+def header_html(info: dict, agent_count: int, messages: list[BoardMessage], scorecard: dict | None) -> str:
     scenario = info.get("scenario") or "—"
     difficulty = info.get("difficulty") or "—"
     count = info.get("agents") or agent_count
-    task = task_text(info, messages) or "No task description yet."
-    badges = "".join(badge(text) for text in (f"Scenario {scenario}", f"Difficulty {difficulty}", f"Agents {count}"))
+    task = BoardDataManager.task_text(info, messages) or "No task description yet."
+    stats = {"scenario": scenario, "difficulty": difficulty, "agents": count, "messages": len(messages)}
     return (
-        "<div class='bb-header'>"
-        "<h2>Swarm Monitor</h2>"
-        f"<div class='bb-badges'>{badges}</div>"
-        "</div>"
-        f"<div class='bb-task'>{html.escape(task)}</div>"
+        "<div class='bb-header'><h2>Swarm Monitor</h2></div>"
+        + stats_html(stats)
+        + f"<div class='bb-task'>{html.escape(task)}</div>"
+        + (scorecard_html(scorecard) if scorecard else "")
     )
 
 
@@ -142,13 +153,14 @@ def board_html(messages: list[BoardMessage]) -> str:
 
 
 def render() -> tuple[str, str, str]:
-    run_dir = latest_run_dir()
-    frames = latest_agent_frames(run_dir) if run_dir is not None else {}
-    identities = agent_identities(run_dir)
-    info = run_info(run_dir)
-    messages = load_messages()
+    board = BoardDataManager.latest()
+    frames = board.latest_agent_frames() if board else {}
+    identities = board.agent_identities() if board else {}
+    info = board.run_info() if board else {}
+    scorecard = board.scorecard() if board else None
+    messages = BoardDataManager.load_messages()
     return (
-        header_html(info, len(frames) or len(identities), messages),
+        header_html(info, len(frames) or len(identities), messages, scorecard),
         agents_html(identities, frames),
         board_html(messages),
     )
@@ -170,7 +182,7 @@ def build() -> gr.Blocks:
             with gr.Column(scale=115):
                 agents = gr.HTML(js_on_load=FRAME_DIALOG_JS)
             with gr.Column(scale=100):
-                board = gr.HTML()
+                board = gr.HTML(js_on_load=BOARD_SCROLL_JS)
         outputs = [header, agents, board, last]
         demo.load(refresh, inputs=last, outputs=outputs)
         gr.Timer(1.0).tick(refresh, inputs=last, outputs=outputs)

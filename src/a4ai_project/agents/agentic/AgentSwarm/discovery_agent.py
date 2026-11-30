@@ -1,6 +1,8 @@
-from a4ai_project.agents.agentic.context import AgentContext
-from a4ai_project.agents.agentic.tools.blackboard_tools import post_message_in_blackboard, read_recent_messages_from_blackboard
-from a4ai_project.agents.agentic.tools.environment_tools import get_observation, list_available_actions, list_teleport_locations_available, perform_action_in_environment, tick_environment_world, tick_environment_world_old
+from abc import ABC, abstractmethod
+
+from a4ai_project.agents.agentic.AgentSwarm.agent_swarm_context import AgentSwarmContext
+from a4ai_project.agents.agentic.AgentSwarm.tools.blackboard_tools import post_message_in_blackboard, read_recent_messages_from_blackboard
+from a4ai_project.agents.agentic.AgentSwarm.tools.environment_tools import get_observation, list_available_actions, list_teleport_locations_available, perform_action_in_environment, tick_environment_world, tick_environment_world_old
 from dataclasses import dataclass, field
 import operator
 from typing import Annotated, Any, NotRequired
@@ -10,20 +12,25 @@ from langsmith import BaseModel
 from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 from langchain.agents.structured_output import ToolStrategy
 from a4ai_project.agents.shared_model import ContinueEpisode, FinishEpisode
-from a4ai_project.communication.blackboard import Blackboard
+from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import Blackboard
     
 class PlayerState(AgentState):
     actions_succeeded: NotRequired[Annotated[int, operator.add]]
     actions_failed: NotRequired[Annotated[int, operator.add]]
     completion_reported: NotRequired[Annotated[bool, operator.or_]]
     
+class SwarmAgentBase(ABC):
+    
+    @abstractmethod
+    def invoke(self, input:str, blackboard: Blackboard | None = None):
+        pass    
+    
 @dataclass
-class BlackboardAgenticPlayer:
+class DiscoveryAgent(SwarmAgentBase):
     agent_idx: int
     agent_nickname: str
     model: BaseModel
     environment: DiscoveryWorldAPI   
-    blackboard: Blackboard
     max_num_steps: int 
     agent: Any | None = None
     message_history: list[Any] = field(default_factory=list)
@@ -39,7 +46,7 @@ class BlackboardAgenticPlayer:
                 
         self.agent = create_agent(
             model = self.model,
-            context_schema = AgentContext,
+            context_schema = AgentSwarmContext,
             state_schema = PlayerState,
             tools = [
                 list_available_actions, 
@@ -56,12 +63,12 @@ class BlackboardAgenticPlayer:
             response_format=ToolStrategy(ContinueEpisode | FinishEpisode)            
         )
     
-    def invoke(self, input:str):
-        context = AgentContext(
+    def invoke(self, input:str, blackboard: Blackboard | None = None):
+        context = AgentSwarmContext(
             agent_idx=self.agent_idx,
             agent_nickname=self.agent_nickname,
             environment=self.environment,
-            blackboard=self.blackboard,
+            blackboard=blackboard,
         )
         human_message = HumanMessage(input)
         self.message_history.append(human_message)
@@ -74,16 +81,17 @@ class BlackboardAgenticPlayer:
         self.actions_succeeded += int(response.get("actions_succeeded") or 0)
         self.actions_failed += int(response.get("actions_failed") or 0)
 
-        return {
-            "structured_response": response["structured_response"],
-            "actions_succeeded": self.actions_succeeded,
-            "actions_failed": self.actions_failed,
-        }
+        return response
+        # return {
+        #     "structured_response": response["structured_response"],
+        #     "actions_succeeded": self.actions_succeeded,
+        #     "actions_failed": self.actions_failed,
+        # }
         
     def _get_system_prompt(self) -> str:            
         return f"""You are an autonomous scientific discovery agent in DiscoveryWorld.
 Work with your peers to complete the user's scientific task as efficiently
-as possible.
+as possible. Introduce yourself in the blackboard so other agents are aware of you.
 
 ## Identity
 

@@ -6,60 +6,76 @@ chat bubble per row was too tall for that. Everything else is Streamlit layout.
 
 from __future__ import annotations
 
+import html
 from pathlib import Path
 
 from PIL import Image
 import streamlit as st
 
-from a4ai_project.communication.blackboard import BoardMessage
-from a4ai_project.ui.board_data import (
-    agent_identities,
-    latest_agent_frames,
-    latest_run_dir,
-    load_messages,
-    run_info,
-    task_text,
-)
-from a4ai_project.ui.board_view import BOARD_CSS, PANEL_HEIGHT, agent_fields, messages_html
+from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import BoardMessage
+from a4ai_project.ui.board_data_manager import BoardDataManager
+from a4ai_project.ui.board_view import BOARD_CSS, DARK_VARS, PANEL_HEIGHT, agent_fields, messages_html, scorecard_html, stats_html
 
 # The header rule keeps the first row under Streamlit's toolbar. The message
 # classes belong to the HTML list. Frames stay pixelated so the viewports
 # are not resampled by the browser.
 PAGE_CSS = f"""
 <style>
-[data-testid="stHeader"] {{ height: 2.25rem; }}
-[data-testid="stMainBlockContainer"] {{ padding-top: 2.6rem; padding-bottom: 0.6rem; }}
+[data-testid="stHeader"], [data-testid="stToolbar"] {{ height: 2rem !important; min-height: 2rem !important; }}
+[data-testid="stToolbar"] button {{ padding-top: 0; padding-bottom: 0; }}
+[data-testid="stMainBlockContainer"] {{ padding-top: 2.1rem; padding-bottom: 0.6rem; }}
+[data-testid="stMainBlockContainer"] h2 {{ padding-top: 0; }}
 {BOARD_CSS}
 [data-testid="stImage"] img {{ image-rendering: pixelated; }}
+:is([data-testid="stLayoutWrapper"]:has(> .st-key-agents), [data-testid="stLayoutWrapper"]:has(> .st-key-board)) {{
+    flex: 0 0 max(320px, calc(100vh - var(--bb-panels-top, 400px) - 16px)) !important;
+    height: max(320px, calc(100vh - var(--bb-panels-top, 400px) - 16px)) !important;
+}}
+.st-key-agents, .st-key-board {{ height: 100% !important; }}
+[data-testid="stElementContainer"]:has(> [data-testid="stHtml"] > script) {{ display: none; }}
+.st-key-board [data-testid="stMarkdownContainer"] {{ font-size: inherit; }}
 </style>
 """
 
-st.set_page_config(page_title="Blackboard", layout="wide")
+# The header height depends on the window width, so the panels' top edge is
+# measured and published as --bb-panels-top for the height rule above.
+FIT_PANELS_JS = """
+<script>
+if (!window.bbFitPanels) {
+  window.bbFitPanels = setInterval(() => {
+    const panel = document.querySelector('.st-key-board');
+    if (!panel) return;
+    const scroller = document.querySelector('[data-testid="stMain"]');
+    const top = panel.parentElement.getBoundingClientRect().top + (scroller ? scroller.scrollTop : 0);
+    document.documentElement.style.setProperty('--bb-panels-top', Math.round(top) + 'px');
+  }, 500);
+}
+</script>
+"""
+
+st.set_page_config(page_title="Swarm Monitor", layout="wide")
 st.markdown(PAGE_CSS, unsafe_allow_html=True)
+st.html(FIT_PANELS_JS, unsafe_allow_javascript=True)
+if st.context.theme.type == "dark":
+    st.markdown(f"<style>:root {{ {DARK_VARS} }}</style>", unsafe_allow_html=True)
 
 
 # Header ---------------------------------------------------------------------
 
 
-def show_header(info: dict, agent_count: int, messages: list[BoardMessage]) -> None:
+def show_header(info: dict, agent_count: int, messages: list[BoardMessage], scorecard: dict | None) -> None:
     scenario = info.get("scenario") or "—"
     difficulty = info.get("difficulty") or "—"
     count = info.get("agents") or agent_count
-    task = task_text(info, messages) or "No task description yet."
-    with st.container(horizontal=True, vertical_alignment="center"):
-        st.header("Blackboard", anchor=False)
-        with st.container(
-            horizontal=True,
-            horizontal_alignment="right",
-            vertical_alignment="center",
-            gap="small",
-            width="content",
-        ):
-            st.badge(f"Scenario {scenario}", color="gray")
-            st.badge(f"Difficulty {difficulty}", color="gray")
-            st.badge(f"Agents {count}", color="gray")
-    with st.container(height=90, border=False):
-        st.caption(task)
+    task = BoardDataManager.task_text(info, messages) or "No task description yet."
+    stats = {"scenario": scenario, "difficulty": difficulty, "agents": count, "messages": len(messages)}
+    st.header("Swarm Monitor", anchor=False)
+    st.markdown(
+        stats_html(stats)
+        + f"<div class='bb-task'>{html.escape(task)}</div>"
+        + (scorecard_html(scorecard) if scorecard else ""),
+        unsafe_allow_html=True,
+    )
 
 
 # Agents ---------------------------------------------------------------------
@@ -118,8 +134,8 @@ def show_agents(identities: dict[int, dict], frames: dict[int, tuple[int, Path]]
 
 def show_messages(messages: list[BoardMessage]) -> None:
     with st.container(gap="small"):
-        st.caption("Messages")
-        with st.container(height=PANEL_HEIGHT, border=True, key="board"):
+        st.caption("Blackboard")
+        with st.container(height=PANEL_HEIGHT, border=True, key="board", autoscroll=True):
             if not messages:
                 st.caption("No messages.")
                 return
@@ -131,13 +147,14 @@ def show_messages(messages: list[BoardMessage]) -> None:
 
 @st.fragment(run_every="1s")
 def render_main_page2() -> None:
-    run_dir = latest_run_dir()
-    frames = latest_agent_frames(run_dir) if run_dir is not None else {}
-    identities = agent_identities(run_dir)
-    info = run_info(run_dir)
-    messages = load_messages()
-    show_header(info, len(frames) or len(identities), messages)
-    agents_column, board_column = st.columns([1.15, 1], gap="medium")
+    board = BoardDataManager.latest()
+    frames = board.latest_agent_frames() if board else {}
+    identities = board.agent_identities() if board else {}
+    info = board.run_info() if board else {}
+    scorecard = board.scorecard() if board else None
+    messages = BoardDataManager.load_messages()
+    show_header(info, len(frames) or len(identities), messages, scorecard)
+    agents_column, board_column = st.columns([1, 1.2], gap="medium")
     with agents_column:
         show_agents(identities, frames)
     with board_column:

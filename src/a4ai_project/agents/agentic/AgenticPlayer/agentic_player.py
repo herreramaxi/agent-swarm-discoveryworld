@@ -1,5 +1,5 @@
-from a4ai_project.agents.agentic.context import AgentContext
-from a4ai_project.agents.agentic.tools.environment_tools import get_observation, list_available_actions, list_teleport_locations_available, perform_action_in_environment, tick_environment_world_old
+from a4ai_project.agents.agentic.AgenticPlayer.agentic_player_context import AgenticPlayerContext
+from a4ai_project.agents.agentic.AgenticPlayer.agentic_player_tools import get_observation, list_available_actions, list_teleport_locations_available, perform_action_in_environment, tick_environment_world_old
 from dataclasses import dataclass, field
 import operator
 from typing import Annotated, Any, NotRequired
@@ -24,7 +24,7 @@ class AgenticPlayer:
     def __post_init__(self):  
         self.agent = create_agent(
             model = self.model,
-            context_schema = AgentContext,
+            context_schema = AgenticPlayerContext,
             state_schema = PlayerState,
             tools = [
                 list_available_actions, 
@@ -38,7 +38,7 @@ class AgenticPlayer:
         )
     
     def invoke(self, input:str):
-        context = AgentContext(self.agent_idx,self.environment)
+        context = AgenticPlayerContext(self.agent_idx,self.environment)
         human_message = HumanMessage(input)
         self.message_history.append(human_message)
         

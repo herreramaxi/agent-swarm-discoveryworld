@@ -1,17 +1,12 @@
-from concurrent.futures import ThreadPoolExecutor, as_completed
+
 from dataclasses import dataclass
 import json
-from pathlib import Path
 import time
 from a4ai_project.agents.AgentsFactory import AgentType, AgentsFactory
-from a4ai_project.agents.agentic.AgentHarness import STOP, AgentHarness
 from a4ai_project.agents.baselines.base import BaseAgent, StepView
 from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 from langchain_core.language_models.chat_models import BaseChatModel
-from a4ai_project.agents.shared_model import FinishEpisode
-from a4ai_project.communication.RouterSystem1 import RouterSystem1
-from a4ai_project.communication.blackboard import Blackboard
-from a4ai_project.environment.shared_world import randomize_start_positions, save_shared_frame
+from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import randomize_start_positions, save_shared_frame
 
 def reveal_open_dialog(api, agent_idx: int) -> None:
     """Show an open conversation in the observation.
@@ -34,7 +29,7 @@ def reveal_open_dialog(api, agent_idx: int) -> None:
 
 
 @dataclass
-class AgentRunner:
+class AgentRunnerBaselines:
 
     def runAgent(self, agent: AgentType, scenarioName: str, difficultyStr: str, model: BaseChatModel | None = None, seed: int = 0, numSteps: int = 10, exportVideo: bool = False, threadId: int = 1, debug: bool = False, numUserAgents: int = 1, spawnSeed: int | None = None):
         print("Running agent '" + agent.value + "' on scenario '" + scenarioName + "' with difficulty '" + difficultyStr + "' for " + str(numSteps) + " steps, seed " + str(seed) + ", thread ID " + str(threadId) + ", agents " + str(numUserAgents) + ".")
@@ -188,160 +183,6 @@ class AgentRunner:
             "response": response
         }
         
-    def runAgent_Agentic_blackboard(self, agent: AgentType, scenarioName: str, difficultyStr: str, model: BaseChatModel, seed: int = 0, numSteps: int = 10, exportVideo: bool = False, threadId: int = 1, debug: bool = False, numUserAgents: int = 1, spawnSeed: int | None = None):
-            print("Running agent '" + agent.value + "' on scenario '" + scenarioName + "' with difficulty '" + difficultyStr + "' for " + str(numSteps) + " steps, seed " + str(seed) + ", thread ID " + str(threadId) + ", agents " + str(numUserAgents) + ".")
-    
-            api = DiscoveryWorldAPI(threadID=threadId)
-            success = api.loadScenario(scenarioName=scenarioName, difficultyStr=difficultyStr, randomSeed=seed, numUserAgents=numUserAgents)
-            if success == False:
-                print("Error: Could not load scenario '" + scenarioName + "' with difficulty '" + difficultyStr + "'.")
-                return None
-            if api.numUserAgents != numUserAgents:
-                print("Error: '" + scenarioName + "' (" + difficultyStr + ") spawned " + str(api.numUserAgents) + " user agents but " + str(numUserAgents) + " were requested.")
-                return None
-            if spawnSeed is not None:
-                randomize_start_positions(api, spawnSeed)
-                            
-            task_description = api.world.taskScorer.tasks[0].taskDescription   
-                        
-            #TODO: need to improve communication and end episode.
-            #if episode is complete , need to inform agents, so they can complete smoothly and we can analyze blackboard to learn and produce episodic memory                        
-            
-            #TODO: need to show in the UI the score and completion cards
-            #TODO: need to dynamically assign name
-            #TODO: clean all the rubish code 
-            # players = self._create_agents(agent_type=AgentType.BlackboardAgenticPlayer, seed = seed, api= api, numSteps=numSteps,model=model)
-            blackboard = Blackboard(router=RouterSystem1(), drop_tables=True)
-            
-            #All of these is for the dashboard, so when we run the evals we dont need store this info
-            Path(api.FRAME_DIR).mkdir(parents=True, exist_ok=True)
-            (Path(api.FRAME_DIR) / "agents.json").write_text("[]", encoding="utf-8")
-            (Path(api.FRAME_DIR) / "run.json").write_text(
-                json.dumps(
-                    {
-                        "scenario": scenarioName,
-                        "difficulty": difficultyStr,
-                        "agents": numUserAgents,
-                        "task": task_description,
-                    },
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
-            
-            harnesses = {}
-            for  idx in range(numUserAgents):
-                name = f"agent-{idx}"
-                harness = AgentHarness(
-                    agent_idx=idx,
-                    agent_nickname= name,
-                    model = model,
-                    environment=api,
-                    max_num_steps=numSteps,
-                    blackboard = blackboard             
-                )                
-                harnesses[name]= harness
-        
-            startTime = time.time()
-            # response = player.invoke(task_description)
-            
-            blackboard.broadcast_message("system", task_description)
-            finished = None
-            finished_by = None
-            with ThreadPoolExecutor(max_workers=len(harnesses)) as pool:
-                try:
-                    futures = {
-                        pool.submit(harness.invoke): harness
-                        for harness in harnesses.values()
-                    }
-
-                    for future in as_completed(futures):
-                        outcome = future.result()
-                        if not isinstance(outcome, dict):
-                            continue
-                        structured = outcome.get("structured_response")
-                        if finished is None and isinstance(structured, FinishEpisode):
-                            finished = structured
-                            finished_by = futures[future].agent_nickname
-                            for harness in harnesses.values():
-                                harness.queue.put(STOP)
-                except BaseException:
-                    
-                    for harness in harnesses.values():
-                        harness.queue.put(STOP)
-                    raise
-
-            if finished is None:
-                raise RuntimeError("All harnesses exited without a FinishEpisode.")
-
-            blackboard.backup()
-            
-            actions_succeeded = sum(harness.agent.actions_succeeded for harness in harnesses.values())
-            actions_failed = sum(harness.agent.actions_failed for harness in harnesses.values())
-            response = {
-                "finished_by": finished_by,
-                **finished.model_dump(),
-                "actions_succeeded": actions_succeeded,
-                "actions_failed": actions_failed,
-            }
-                        
-            deltaTime = time.time() - startTime
-            stepsTaken = api.world.getStepCounter()
-            print("Elapsed time: " + str(deltaTime) + " seconds for " + str(stepsTaken) + " steps.")
-            stepsPerSecond = stepsTaken / deltaTime if deltaTime else 0
-            actions_succeeded = response.get("actions_succeeded", 0)
-            actions_failed = response.get("actions_failed", 0)
-            finalScorecard = api.getTaskScorecard()
-            print("Final scorecard: ")
-            print(json.dumps(finalScorecard, indent=4, sort_keys=True))
-    
-            taskName = finalScorecard[0]["taskName"]
-            finalNormalizedScore = finalScorecard[0]["scoreNormalized"]
-            totalScore = finalScorecard[0]["score"]
-            
-    
-            print("Final normalized score for task '" + taskName + "': " + str(finalNormalizedScore))
-            print("Number of steps: " + str(stepsTaken))
-            # print("Steps per second: " + str(stepsPerSecond))
-    
-            # if exportVideo == True:
-            #     logFileSuffix = "." + scenarioName + "-" + difficultyStr + "-s" + str(seed) + "-thread" + str(api.THREAD_ID)
-            #     filenameOut = "output_random_agent." + logFileSuffix + ".mp4"
-            #     api.createAgentVideo(agentIdx=agents[0].agent_idx, filenameOut=filenameOut)
-    
-            completed = 0
-            if finalScorecard[0]["completed"] == True:
-                completed = 1
-            completedSuccessfully = 0
-            if finalScorecard[0]["completedSuccessfully"] == True:
-                completedSuccessfully = 1
-    
-            actions_total = actions_succeeded + actions_failed
-            actions_success_rate = actions_succeeded / actions_total if actions_total else 0
-    
-            return {
-                "agentName": agent.value,
-                "scenario": scenarioName,
-                "difficulty": difficultyStr,
-                "numStepsLimit": numSteps,
-                "numUserAgents": numUserAgents,
-                "totalScore": totalScore,
-                "finalNormalizedScore": finalNormalizedScore,
-                "completed": completed,
-                "completedSuccessfully": completedSuccessfully,
-                "stepsTaken": stepsTaken,
-                "actionsSucceeded": actions_succeeded,
-                "actionsFailed": actions_failed,
-                "actionsSuccessRate": actions_success_rate,
-                "totalTimeTaken": deltaTime,
-                "stepsPerSecond": stepsPerSecond,
-                "response": response,
-                "invocationTrace": sorted(
-                    (record for harness in harnesses.values() for record in harness.invocation_trace),
-                    key=lambda record: record["started_at"],
-                ),
-            }
-
     def _create_agents(self, agent_type: AgentType, seed: int, api: DiscoveryWorldAPI, numSteps: int, model: BaseChatModel | None) -> list[BaseAgent]:
         num_agents = api.numUserAgents
         possible_actions=api.listKnownActions(limited=False)

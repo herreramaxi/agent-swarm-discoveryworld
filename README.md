@@ -18,4 +18,6 @@ playback or `--output video/both-agents.mp4` to choose another destination.
 
 uv run python .\__init__.py --scenario "Combinatorial Chemistry" --difficulty Easy --seed 0 --numSteps 40 --agent LLMAgent
 
-  uv run python .\__init__.py --scenario "Reactor Lab" --difficulty Easy --seed 0 --numSteps 20 --agent LLMAgent -numAgents 2
+uv run python .\__init__.py --scenario "Reactor Lab" --difficulty Easy --seed 0 --numSteps 20 --agent LLMAgent -numAgents 2
+
+uv run streamlit run .\src\a4ai_project\ui\main_page_streamlit.py

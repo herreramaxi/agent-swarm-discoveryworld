@@ -7,7 +7,6 @@ import random
 import time
 
 from a4ai_project.agents.AgentsFactory import AgentConfiguration, AgentType
-from a4ai_project.agent_runner import AgentRunner
 from discoveryworld.ScenarioMaker import SCENARIO_DIFFICULTY_OPTIONS, SCENARIO_NAMES, getInternalScenarioName
 
 
@@ -67,7 +66,7 @@ def main():
         raise SystemExit(1)
 
     threadId = args.threadId
-    finalScores = AgentRunner().runAgent(agent=agent_config.agent_type, scenarioName=args.scenario, difficultyStr=args.difficulty, seed=args.seed, numSteps=args.numSteps, exportVideo=args.video, threadId=threadId, debug=False, numUserAgents=args.numAgents, spawnSeed=args.spawnSeed)
+    finalScores = AgentRunnerBaselines().runAgent(agent=agent_config.agent_type, scenarioName=args.scenario, difficultyStr=args.difficulty, seed=args.seed, numSteps=args.numSteps, exportVideo=args.video, threadId=threadId, debug=False, numUserAgents=args.numAgents, spawnSeed=args.spawnSeed)
     if (finalScores == None):
         print("Run failed for '" + args.scenario + "' / '" + args.difficulty + "'.")
         raise SystemExit(1)
