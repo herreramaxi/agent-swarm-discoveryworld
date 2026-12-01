@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 from a4ai_project.agents.agentic.AgentSwarm.agent_swarm_context import AgentSwarmContext
 from a4ai_project.agents.agentic.AgentSwarm.tools.blackboard_tools import list_online_agents, post_message_in_blackboard, read_recent_messages_from_blackboard
-from a4ai_project.agents.agentic.AgentSwarm.tools.environment_tools import get_observation, list_available_actions, list_teleport_locations_available, perform_action_in_environment, tick_environment_world, tick_environment_world_old
+from a4ai_project.agents.agentic.AgentSwarm.tools.environment_tools import get_observation, list_available_actions, list_teleport_locations_available, perform_action_in_environment, tick_environment_world
 from dataclasses import dataclass, field
 import operator
 from typing import Annotated, Any, NotRequired

@@ -1,5 +1,5 @@
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import time
 
@@ -11,12 +11,15 @@ from a4ai_project.agents.agentic.AgentSwarm.discovery_agent import DiscoveryAgen
 from a4ai_project.agents.agentic.AgentSwarm.swarm import Swarm
 from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import EnvironmentManager
 from a4ai_project.agents.agentic.AgentSwarm.runners.runner_configuration import RunnerConfiguration
+from a4ai_project.ui.board_data_manager import BoardDataManager
 
 @dataclass
-class SwarmAgentRuuner(ABC):
+class SwarmAgentRuuner:
+    """Evaluation runner. Writes the thread folder so a run can be inspected later."""
     config : RunnerConfiguration
     _env : DiscoveryWorldAPI | None = None
     _env_manager: EnvironmentManager | None = None
+    _board_data_manager: BoardDataManager | None = None
     
     def __post_init__(self):
         print("BlackBoardAgentRuuner - __post_init__")
@@ -26,7 +29,8 @@ class SwarmAgentRuuner(ABC):
                                 seed=self.config.seed, 
                                 numUserAgents=self.config.numUserAgents,
                                 spawnSeed=self.config.spawnSeed)
-        self._env = self._env_manager.build()                
+        self._env = self._env_manager.build()
+        self._board_data_manager = BoardDataManager(frame_dir=Path(self._env.FRAME_DIR))
 
     def run(self):
         print(f"Running agent configuration: \n{self.config}")
@@ -53,8 +57,9 @@ class SwarmAgentRuuner(ABC):
                                     
         swarm.join(agents)                
 
-        self.on_agents_joined(agents)    
-                                        
+        self.on_agents_joined(agents)
+        self._env_manager.save_shared_frame()
+
         startTime = time.time() 
         result = swarm.invoke(
             task_description,
@@ -66,17 +71,24 @@ class SwarmAgentRuuner(ABC):
 
         return self.build_result(agents, result, deltaTime)
 
-    @abstractmethod
     def on_run_finished(self):
-        pass
+        scorecard = self._env.getTaskScorecard()
+        print("Final scorecard: ")
+        print(json.dumps(scorecard, indent=4, sort_keys=True))
+        self._board_data_manager.save_task_scorecard(scorecard)
+        self._board_data_manager.save_current_step(self._env.getStepCounter())
 
-    @abstractmethod
     def on_agents_joined(self, agents):
-        pass
-    
-    @abstractmethod
+        self._board_data_manager.save_agents_info(agents)
+
     def on_task_ready(self, config, task_description):
-       pass
+        self._board_data_manager.save_task_info(
+            scenarioName=config.scenarioName,
+            difficultyStr=config.difficultyStr,
+            numUserAgents=config.numUserAgents,
+            task_description=task_description,
+            numSteps=config.numSteps,
+        )
 
     def build_result(self, agents, result, deltaTime):
         actions_succeeded = sum(agent.actions_succeeded for agent in agents)

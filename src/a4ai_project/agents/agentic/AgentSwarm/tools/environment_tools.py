@@ -1,4 +1,5 @@
-from a4ai_project.agents.agentic.AgentSwarm.agent_swarm_context import AgentSwarmContext, AgentSwarmContext
+from a4ai_project.agents.agentic.AgentSwarm.agent_swarm_context import AgentSwarmContext
+from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import save_shared_frame
 from langchain.messages import ToolMessage
 from langchain.tools import ToolRuntime, tool
 from langgraph.types import Command
@@ -83,42 +84,8 @@ def tick_environment_world(runtime: ToolRuntime[AgentSwarmContext]):
     ctx =  runtime.context
     environment = ctx.environment
     response = environment.tick()
-    if response["success"]:
-        step = environment.world.getStepCounter()
-        print(f"-----------> STEP: {environment.world.getStepCounter()}")
-        # ctx.blackboard.broadcast_message(author= ctx.agent_nickname, 
-        #                                  message = f"I have advanced the world to step {step}.",   
-        #                                  sender_idx= ctx.agent_idx
-        #                                  )
+    step = environment.world.getStepCounter()
+    if response.get("success"):
+        print(f"-----------> STEP: {step}")
+        save_shared_frame(environment)
     return { **response, "world_step": step }
-
-# @tool
-# def report_task_completion(runtime: ToolRuntime[AgentContext]):
-#     """Tell the runner that the scenario's tasks have ended."""
-     
-#     #we need to double check that the task is completed or not
-#     ctx = runtime.context
-#     obs = ctx.environment.getAgentObservation(ctx.agent_idx)
-    
-#     if obs.get("errors"):
-#         return f"Could not verify completion: {obs['errors']}"
-    
-#     #TODO: extract into task?
-#     if not ctx.environment.areTasksComplete():
-#         return "The task is not completed yet, pending items are still unfinished"   
-    
-@tool
-def tick_environment_world_old(runtime: ToolRuntime[AgentSwarmContext]):
-    """Advance the DiscoveryWorld simulation by one step.
-
-    Call this tool only once per step, after every agent has performed exactly
-    one action in that step.
-    """
-    environment = runtime.context.environment
-    response = environment.tick()
-    if response["success"]:
-        print(f"-----------> STEP: {environment.world.getStepCounter()}")
-    else:
-        print("-----------> tick_environment_world FAILED")
-    return response
-        

@@ -8,6 +8,31 @@ from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 import pygame
 from discoveryworld.Layer import Layer
 
+
+def save_shared_frame(env: DiscoveryWorldAPI) -> Path:
+    """Save the whole map with each user agent's index drawn on its tile."""
+    world = env.world
+    tile_size = 32
+    surface = pygame.Surface((world.sizeX * tile_size, world.sizeY * tile_size))
+    world.renderViewport(surface, 0, 0, world.sizeX, world.sizeY, 0, 0)
+
+    ids_by_tile = defaultdict(list)
+    for agent_idx, agent in enumerate(world.getUserAgents()):
+        ids_by_tile[agent.getWorldLocation()].append(str(agent_idx))
+    font = pygame.font.Font(None, 20)
+    for (x, y), agent_ids in ids_by_tile.items():
+        tile = pygame.Rect(x * tile_size, y * tile_size, tile_size, tile_size)
+        pygame.draw.rect(surface, (255, 223, 94), tile, width=2)
+        label = font.render("/".join(agent_ids), True, (255, 223, 94), (25, 25, 25))
+        label_rect = label.get_rect(midbottom=tile.midtop if y else tile.midbottom)
+        surface.blit(label, label_rect.clamp(surface.get_rect()))
+
+    path = Path(env.FRAME_DIR) / f"shared_world_frame_{world.getStepCounter():04d}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pygame.image.save(surface, str(path))
+    return path
+
+
 @dataclass
 class EnvironmentManager:
     threadId: int
@@ -99,24 +124,5 @@ class EnvironmentManager:
 
     def save_shared_frame(self) -> Path:
         """Save the whole map with each user agent's index drawn on its tile."""
-        world = self._env.world
-        tile_size = 32
-        surface = pygame.Surface((world.sizeX * tile_size, world.sizeY * tile_size))
-        world.renderViewport(surface, 0, 0, world.sizeX, world.sizeY, 0, 0)
-
-        ids_by_tile = defaultdict(list)
-        for agent_idx, agent in enumerate(world.getUserAgents()):
-            ids_by_tile[agent.getWorldLocation()].append(str(agent_idx))
-        font = pygame.font.Font(None, 20)
-        for (x, y), agent_ids in ids_by_tile.items():
-            tile = pygame.Rect(x * tile_size, y * tile_size, tile_size, tile_size)
-            pygame.draw.rect(surface, (255, 223, 94), tile, width=2)
-            label = font.render("/".join(agent_ids), True, (255, 223, 94), (25, 25, 25))
-            label_rect = label.get_rect(midbottom=tile.midtop if y else tile.midbottom)
-            surface.blit(label, label_rect.clamp(surface.get_rect()))
-
-        path = Path(self._env.FRAME_DIR) / f"shared_world_frame_{world.getStepCounter():04d}.png"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        pygame.image.save(surface, str(path))
-        return path
+        return save_shared_frame(self._env)
 

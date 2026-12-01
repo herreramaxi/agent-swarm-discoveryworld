@@ -69,27 +69,6 @@ def perform_action_in_environment(action: WorldAction| DialogueChoice , runtime:
     })
 
 @tool
-def tick_environment_world(runtime: ToolRuntime[AgenticPlayerContext]):
-    """Advances the world simulation by 1 step
-    
-    Important:
-    - This tool requires coordination between agents, use blackboard for that.
-    - Only call this once all active agents have submitted their action for the current step.
-    - Once this tools is executed, notify other agents in the environment via blackboard."""
-    
-    ctx =  runtime.context
-    environment = ctx.environment
-    response = environment.tick()
-    if response["success"]:
-        step = environment.world.getStepCounter()
-        print(f"-----------> STEP: {environment.world.getStepCounter()}")
-        # ctx.blackboard.broadcast_message(author= ctx.agent_nickname, 
-        #                                  message = f"I have advanced the world to step {step}.",   
-        #                                  sender_idx= ctx.agent_idx
-        #                                  )
-    return { **response, "world_step": step }
-
-@tool
 def tick_environment_world_old(runtime: ToolRuntime[AgenticPlayerContext]):
     """Advance the DiscoveryWorld simulation by one step.
 

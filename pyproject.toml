@@ -11,6 +11,7 @@ dependencies = [
     "deepdiff>=9.2.1",
     "discoveryworld",
     "dotenv>=0.9.9",
+    "fastapi[standard]>=0.165.0",
     "faststream[rabbit]>=0.7.9",
     "gradio>=6.32.0",
     "imageio-ffmpeg>=0.8.1",
