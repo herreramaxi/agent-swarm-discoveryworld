@@ -3,13 +3,11 @@ import json
 from pathlib import Path
 import time
 
-from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
-
 from a4ai_project.agents.agentic.AgentSwarm.communication.RouterSystem1 import RouterSystem1
 from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import Blackboard
 from a4ai_project.agents.agentic.AgentSwarm.discovery_agent import DiscoveryAgent
 from a4ai_project.agents.agentic.AgentSwarm.swarm import Swarm
-from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import EnvironmentManager
+from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import EnvironmentManager, SharedEnvironment
 from a4ai_project.agents.agentic.AgentSwarm.runners.runner_configuration import RunnerConfiguration
 from a4ai_project.ui.board_data_manager import BoardDataManager
 
@@ -17,7 +15,7 @@ from a4ai_project.ui.board_data_manager import BoardDataManager
 class SwarmAgentRuuner:
     """Evaluation runner. Writes the thread folder so a run can be inspected later."""
     config : RunnerConfiguration
-    _env : DiscoveryWorldAPI | None = None
+    _env : SharedEnvironment | None = None
     _env_manager: EnvironmentManager | None = None
     _board_data_manager: BoardDataManager | None = None
     
@@ -30,7 +28,7 @@ class SwarmAgentRuuner:
                                 numUserAgents=self.config.numUserAgents,
                                 spawnSeed=self.config.spawnSeed)
         self._env = self._env_manager.build()
-        self._board_data_manager = BoardDataManager(frame_dir=Path(self._env.FRAME_DIR))
+        self._board_data_manager = BoardDataManager(frame_dir=Path(self._env.frame_dir()))
 
     def run(self):
         print(f"Running agent configuration: \n{self.config}")
@@ -41,7 +39,7 @@ class SwarmAgentRuuner:
         
         storage = Blackboard(
             router=RouterSystem1(),
-            db_path=Path(self._env.FRAME_DIR) / "blackboard.sqlite",
+            db_path=Path(self._env.frame_dir()) / "blackboard.sqlite",
             drop_tables=True,
         )
         swarm = Swarm(storage=storage)
@@ -72,11 +70,11 @@ class SwarmAgentRuuner:
         return self.build_result(agents, result, deltaTime)
 
     def on_run_finished(self):
-        scorecard = self._env.getTaskScorecard()
+        scorecard = self._env.task_scorecard()
         print("Final scorecard: ")
         print(json.dumps(scorecard, indent=4, sort_keys=True))
         self._board_data_manager.save_task_scorecard(scorecard)
-        self._board_data_manager.save_current_step(self._env.getStepCounter())
+        self._board_data_manager.save_current_step(self._env.step_counter())
 
     def on_agents_joined(self, agents):
         self._board_data_manager.save_agents_info(agents)
@@ -101,13 +99,13 @@ class SwarmAgentRuuner:
             "actions_failed": actions_failed,
         }                    
         
-        stepsTaken = self._env.world.getStepCounter()
+        stepsTaken = self._env.step_counter()
         print("Elapsed time: " + str(deltaTime) + " seconds for " + str(stepsTaken) + " steps.")
         stepsPerSecond = stepsTaken / deltaTime if deltaTime else 0
         actions_succeeded = response.get("actions_succeeded", 0)
         actions_failed = response.get("actions_failed", 0)
         
-        finalScorecard = self._env.getTaskScorecard()                
+        finalScorecard = self._env.task_scorecard()                
         totalScore = finalScorecard[0]["score"]
         taskName = finalScorecard[0]["taskName"]
         finalNormalizedScore = finalScorecard[0]["scoreNormalized"]
@@ -144,8 +142,5 @@ class SwarmAgentRuuner:
             }
         
     @staticmethod
-    def get_uuid(environment: DiscoveryWorldAPI, agent_idx: int):
-        environment.ui[agent_idx]
-        agent_ui = environment.ui[agent_idx]
-        current_Agent = agent_ui.currentAgent
-        return current_Agent.uuid
+    def get_uuid(environment: SharedEnvironment, agent_idx: int):
+        return environment.agent_uuid(agent_idx)

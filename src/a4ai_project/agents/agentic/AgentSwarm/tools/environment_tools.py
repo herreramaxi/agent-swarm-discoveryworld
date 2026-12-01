@@ -1,5 +1,4 @@
 from a4ai_project.agents.agentic.AgentSwarm.agent_swarm_context import AgentSwarmContext
-from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import save_shared_frame
 from langchain.messages import ToolMessage
 from langchain.tools import ToolRuntime, tool
 from langgraph.types import Command
@@ -14,14 +13,14 @@ def list_available_actions(runtime: ToolRuntime[AgentSwarmContext]):
     """List all the available actions an agent can perform in a given enviroment. 
     These actions would not change once the environment is created.
     """
-    return runtime.context.environment.listKnownActions(limited=False)
+    return runtime.context.environment.list_known_actions()
 
 @tool
 def list_teleport_locations_available(runtime: ToolRuntime[AgentSwarmContext]):
     """List all the available teleport locations an agent can use to teleport within a given enviroment. 
     These teleport locations would not change once the environment is created.
     """
-    return runtime.context.environment.listTeleportLocationsDict()
+    return runtime.context.environment.list_teleport_locations()
 
 @tool
 def get_observation(runtime: ToolRuntime[AgentSwarmContext]):
@@ -31,8 +30,8 @@ def get_observation(runtime: ToolRuntime[AgentSwarmContext]):
     
     agent_idx = runtime.context.agent_idx
     env = runtime.context.environment
-    
-    obs = env.getAgentObservation(agentIdx=agent_idx)
+
+    obs = env.get_observation(agent_idx)
     obs.pop("vision", None)
     # print(obs)
     return obs
@@ -55,9 +54,7 @@ def perform_action_in_environment(action: WorldAction| DialogueChoice , runtime:
     env = context.environment
     action_dict = action.model_dump(mode="json")
 
-    result = env.performAgentAction(agentIdx=agent_idx, actionJSON=action_dict)
-    if result.get("success") is False:
-        result = {**result, "message": env.ui[agent_idx].lastActionMessage}
+    result = env.perform_action(agent_idx, action_dict)
 
     succeeded = result.get("success") is True
     result["success"] = succeeded
@@ -84,8 +81,8 @@ def tick_environment_world(runtime: ToolRuntime[AgentSwarmContext]):
     ctx =  runtime.context
     environment = ctx.environment
     response = environment.tick()
-    step = environment.world.getStepCounter()
+    step = environment.step_counter()
     if response.get("success"):
         print(f"-----------> STEP: {step}")
-        save_shared_frame(environment)
+        environment.save_shared_frame()
     return { **response, "world_step": step }

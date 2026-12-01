@@ -9,6 +9,8 @@ import time
 from a4ai_project.agents.AgentsFactory import AgentConfiguration, AgentType
 from discoveryworld.ScenarioMaker import SCENARIO_DIFFICULTY_OPTIONS, SCENARIO_NAMES, getInternalScenarioName
 
+from a4ai_project.agents.baselines.agent_runner_baselines import AgentRunnerBaselines
+
 
 def main():
     print("Initializing DiscoveryWorld API... ")

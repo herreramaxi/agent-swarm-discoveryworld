@@ -1,6 +1,8 @@
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import as_completed
 from dataclasses import dataclass, field
+
+from langsmith.utils import ContextThreadPoolExecutor
 
 from a4ai_project.agents.agentic.AgentSwarm.discovery_agent import SwarmAgentBase
 from a4ai_project.agents.agentic.AgentSwarm.swarm_agent_harness import SwarmAgentHarness, STOP
@@ -29,7 +31,8 @@ class Swarm:
             for harness in self._swarm_members:
                 harness.inbox_timeout = 0
 
-        with ThreadPoolExecutor(max_workers=len(self._swarm_members)) as pool:
+        #https://docs.langchain.com/langsmith/nest-traces#context-propagation-using-threading
+        with ContextThreadPoolExecutor(max_workers=len(self._swarm_members)) as pool:
             try:
                 futures = {
                     pool.submit(harness.invoke): harness

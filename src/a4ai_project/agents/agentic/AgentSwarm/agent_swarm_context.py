@@ -1,12 +1,12 @@
 
 from dataclasses import dataclass
 
-from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import Blackboard
+from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import SharedEnvironment
 
 @dataclass        
 class AgentSwarmContext:
     agent_idx: int
     agent_nickname: str
-    environment: DiscoveryWorldAPI
+    environment: SharedEnvironment
     blackboard: Blackboard | None

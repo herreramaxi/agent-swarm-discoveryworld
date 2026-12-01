@@ -81,15 +81,28 @@ class Blackboard:
             "agent_idx": agent.agent_idx,
             "uuid": agent.uuid,
         }
-        self.router.criteria[agent.agent_nickname] = f"Messages addressed to {agent.agent_nickname}, agent index {agent.agent_idx}, UUID {agent.uuid}"  
-            
+        
+        self.router.register_destination(agent.agent_nickname, f"Messages addressed to {agent.agent_nickname}, agent index {agent.agent_idx}, UUID {agent.uuid}")      
+      
         return queue
 
     def list_clients(self) -> list[dict[str, Any]]:
         """Agents that have subscribed and can receive messages."""
         return list(self.clients_by_nickname.values())
                            
-    def _publish_message(self, author:str, message: str, destination: str):        
+    def _publish_message(self, author: str, message: str, destinations: list[str]) -> BoardMessage:
+        recipients = list(dict.fromkeys(destinations))
+        if recipients == ["broadcast"]:
+            inboxes = [inbox for name, inbox in self.inboxes_by_topic.items() if name != author]
+        else:
+            if not recipients:
+                raise ValueError("A blackboard message needs a destination.")
+            inboxes = []
+            for name in recipients:
+                if name not in self.inboxes_by_topic:
+                    raise ValueError(f"Wrong destination inbox: {name}")
+                inboxes.append(self.inboxes_by_topic[name])
+
         created_at_iso = datetime.now(timezone.utc).isoformat()
         
         with self._connection() as db:
@@ -99,27 +112,17 @@ class Blackboard:
             )
             message_id = cursor.lastrowid
 
-        board_message = BoardMessage(message_id, author, message, created_at=created_at_iso)      
-        
-        if destination == "broadcast":
-            for topic, inbox in self.inboxes_by_topic.items():
-                if topic != author:
-                    inbox.put(board_message)                    
-        elif destination in self.inboxes_by_topic:
-            self.inboxes_by_topic[destination].put(board_message)
-        else: 
-            raise ValueError(f"Wrong destination inbox: {destination}")
-                         
+        board_message = BoardMessage(message_id, author, message, created_at=created_at_iso)
+        for inbox in inboxes:
+            inbox.put(board_message)
         return board_message
     
-    def post_message(self, author:str, message: str) -> BoardMessage:
-        destination = self.router.infer_destination(f"{author}: {message}")
-        message = self._publish_message(author=author, message = message, destination = destination)
-        return message        
+    def post_message(self, author: str, message: str) -> BoardMessage:
+        destinations = self.router.infer_destination(message, author=author)
+        return self._publish_message(author, message, destinations)
         
-    def broadcast_message(self, author:str, message: str) -> BoardMessage:
-        message = self._publish_message(author=author, message = message, destination = "broadcast")
-        return message
+    def broadcast_message(self, author: str, message: str) -> BoardMessage:
+        return self._publish_message(author, message, ["broadcast"])
     
     def read_messages(self, limit: int | None = None) -> list[BoardMessage]:
         with self._connection() as db:

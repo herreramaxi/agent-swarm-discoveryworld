@@ -9,7 +9,7 @@ from typing import Annotated, Any, NotRequired
 from langchain.agents import AgentState, create_agent
 from langchain.messages import HumanMessage
 from langsmith import BaseModel
-from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
+from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import SharedEnvironment
 from langchain.agents.structured_output import ToolStrategy
 from a4ai_project.agents.shared_model import ContinueEpisode, FinishEpisode
 from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import Blackboard
@@ -30,7 +30,7 @@ class DiscoveryAgent(SwarmAgentBase):
     agent_idx: int
     agent_nickname: str
     model: BaseModel
-    environment: DiscoveryWorldAPI   
+    environment: SharedEnvironment   
     max_num_steps: int 
     agent: Any | None = None
     message_history: list[Any] = field(default_factory=list)
@@ -39,10 +39,7 @@ class DiscoveryAgent(SwarmAgentBase):
     actions_failed: int = 0
     
     def __post_init__(self):  
-        self.environment.ui[self.agent_idx]
-        agent_ui = self.environment.ui[self.agent_idx]
-        current_Agent = agent_ui.currentAgent
-        self.uuid = current_Agent.uuid
+        self.uuid = self.environment.agent_uuid(self.agent_idx)
                 
         self.agent = create_agent(
             model = self.model,
@@ -119,7 +116,8 @@ as possible. Introduce yourself in the blackboard so other agents are aware of y
 3. **Prioritize mentions.** Address requests for `@{self.agent_nickname}`
     or `@all` before starting unrelated exploration.
 4. **Coordinate with peers.** Use `@nickname` when handing off a turn,
-    claiming a subtask, requesting help, or asking a peer to tick. Reserve
+    claiming a subtask, requesting help, or asking a peer to tick. Mention
+    each intended recipient when addressing several peers in one message. Reserve
     `@all` for discoveries that affect everyone and step-completion broadcasts.
 5. **Coordinate the tick.** The world advances only when someone calls
     `tick_environment_world`. Use blackboard mentions to coordinate who

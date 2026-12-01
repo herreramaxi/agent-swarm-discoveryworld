@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Thread
 
-from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
+from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import SharedEnvironment
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 import uvicorn
@@ -11,7 +11,7 @@ from a4ai_project.ui.board_data_manager import BoardDataManager
 
 @dataclass
 class RunStatusAPI:
-    env: DiscoveryWorldAPI
+    env: SharedEnvironment
     board_data_manager: BoardDataManager
     host: str = "127.0.0.1"
     port: int = 8082
@@ -24,7 +24,7 @@ class RunStatusAPI:
         @app.get("/run")
         def run():
             info = dict(self.board_data_manager.run_info())
-            info["currentStep"] = self.env.getStepCounter()
+            info["currentStep"] = self.env.step_counter()
             info["threadFolder"] = str(Path(self.board_data_manager.frame_dir).resolve())
             return info
 
@@ -34,7 +34,7 @@ class RunStatusAPI:
 
         @app.get("/scorecards")
         def scorecards():
-            card = self.env.getTaskScorecard()
+            card = self.env.task_scorecard()
             return card[0] if card else None
 
         @app.get("/messages")

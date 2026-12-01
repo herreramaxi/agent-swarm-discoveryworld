@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
-from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
+from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import SharedEnvironment
 from langchain_core.language_models.chat_models import BaseChatModel
 from a4ai_project.agents.agentic.AgentSwarm.swarm_agent_harness import SwarmAgentHarness
 from a4ai_project.agents.agentic.AgenticPlayer.agentic_player import AgenticPlayer
@@ -35,7 +35,7 @@ class AgentsFactory:
         possible_actions: dict = None,
         teleport_locations :dict = None,    
          
-        environment: DiscoveryWorldAPI | None  = None) -> BaseAgent:
+        environment: SharedEnvironment | None  = None) -> BaseAgent:
         
         if agent_type is AgentType.Random:
             return RandomAgent(agent_idx=agent_idx,  

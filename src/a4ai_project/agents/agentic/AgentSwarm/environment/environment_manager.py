@@ -3,13 +3,23 @@ from dataclasses import dataclass
 from pathlib import Path
 from random import Random
 import shutil
+import threading
 
 from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 import pygame
 from discoveryworld.Layer import Layer
 
 
-def save_shared_frame(env: DiscoveryWorldAPI) -> Path:
+def clear_thread_folder(thread_id: int) -> None:
+    """Remove a previous run that reused this thread id."""
+    frame_dir = Path("video") / f"frames-thread{thread_id}"
+    if not frame_dir.exists():
+        return
+    print(f"Clearing previous run folder: {frame_dir}")
+    shutil.rmtree(frame_dir)
+
+
+def _render_shared_frame(env: DiscoveryWorldAPI) -> Path:
     """Save the whole map with each user agent's index drawn on its tile."""
     world = env.world
     tile_size = 32
@@ -33,6 +43,78 @@ def save_shared_frame(env: DiscoveryWorldAPI) -> Path:
     return path
 
 
+class SharedEnvironment:
+    """One DiscoveryWorld shared by several threads.
+
+    Sprite sheets are pygame subsurfaces. A blit locks the sheet, so a second
+    blit from another thread raises "Surfaces must not be locked during blit".
+    """
+
+    def __init__(self, api: DiscoveryWorldAPI):
+        self._api = api
+        self._lock = threading.Lock()
+
+    def frame_dir(self) -> str:
+        return self._api.FRAME_DIR
+
+    def num_user_agents(self) -> int:
+        return self._api.numUserAgents
+
+    def agent_uuid(self, agent_idx: int) -> int:
+        return self._api.ui[agent_idx].currentAgent.uuid
+
+    def task_description(self) -> str:
+        return self._api.world.taskScorer.tasks[0].taskDescription
+
+    def list_known_actions(self):
+        with self._lock:
+            return self._api.listKnownActions(limited=False)
+
+    def list_teleport_locations(self):
+        with self._lock:
+            return self._api.listTeleportLocationsDict()
+
+    def get_observation(self, agent_idx: int):
+        with self._lock:
+            return self._api.getAgentObservation(agentIdx=agent_idx)
+
+    def perform_action(self, agent_idx: int, action: dict):
+        with self._lock:
+            result = self._api.performAgentAction(agentIdx=agent_idx, actionJSON=action)
+            if result.get("success") is False:
+                result = {**result, "message": self._api.ui[agent_idx].lastActionMessage}
+            return result
+
+    def tick(self):
+        with self._lock:
+            return self._api.tick()
+
+    def step_counter(self) -> int:
+        with self._lock:
+            return self._api.world.getStepCounter()
+
+    def task_scorecard(self):
+        with self._lock:
+            return self._api.getTaskScorecard()
+
+    def tasks_complete(self) -> bool:
+        with self._lock:
+            return self._api.areTasksComplete()
+
+    def create_agent_video(self, agent_idx: int, filename: str) -> None:
+        with self._lock:
+            self._api.createAgentVideo(agentIdx=agent_idx, filenameOut=filename)
+
+    def save_shared_frame(self) -> Path:
+        """Save the whole map with each user agent's index drawn on its tile."""
+        with self._lock:
+            return _render_shared_frame(self._api)
+
+    def randomize_spawns(self, spawn_seed: int) -> None:
+        with self._lock:
+            _place_agents_on_landmarks(self._api, spawn_seed)
+
+
 @dataclass
 class EnvironmentManager:
     threadId: int
@@ -41,12 +123,12 @@ class EnvironmentManager:
     seed: int = 0
     numUserAgents:int = 1
     spawnSeed: int|None = None
-    _env: DiscoveryWorldAPI |None = None
+    _env: SharedEnvironment | None = None
     
-    def build(self):
+    def build(self) -> SharedEnvironment:
         self.clear_frame_dir()
-        self._env = DiscoveryWorldAPI(threadID=self.threadId)
-        success = self._env.loadScenario(
+        api = DiscoveryWorldAPI(threadID=self.threadId)
+        success = api.loadScenario(
             scenarioName=self.scenarioName, 
             difficultyStr=self.difficultyStr, 
             randomSeed=self.seed, 
@@ -54,12 +136,12 @@ class EnvironmentManager:
         
         if success == False:
             raise RuntimeError("Error: Could not load scenario '" + self.scenarioName + "' with difficulty '" + self.difficultyStr + "'.")
-        if self._env.numUserAgents != self.numUserAgents:
-            raise RuntimeError("Error: '" + self.scenarioName + "' (" + self.difficultyStr + ") spawned " + str(self._env.numUserAgents) + " user agents but " + str(self.numUserAgents) + " were requested.")
-            return None
+        if api.numUserAgents != self.numUserAgents:
+            raise RuntimeError("Error: '" + self.scenarioName + "' (" + self.difficultyStr + ") spawned " + str(api.numUserAgents) + " user agents but " + str(self.numUserAgents) + " were requested.")
         if self.spawnSeed is not None:
-            self.randomize_start_positions(self.spawnSeed)
-            
+            _place_agents_on_landmarks(api, self.spawnSeed)
+
+        self._env = SharedEnvironment(api)
         return self._env
 
     def frame_dir(self) -> Path:
@@ -68,17 +150,14 @@ class EnvironmentManager:
 
     def clear_frame_dir(self) -> None:
         """Remove a previous run that reused this thread id."""
-        frame_dir = self.frame_dir()
-        if frame_dir.exists():
-            print(f"Clearing previous run folder: {frame_dir}")
-            shutil.rmtree(frame_dir)
+        clear_thread_folder(self.threadId)
     
     def get_task_description(self):
-        return self._env.world.taskScorer.tasks[0].taskDescription
+        return self._env.task_description()
 
     def task_score_message(self) -> str:
         """Plain-text scorecard for the blackboard at the moment the episode ends."""
-        card = self._env.getTaskScorecard()[0]
+        card = self._env.task_scorecard()[0]
         normalized = card.get("scoreNormalized")
         normalized_text = f"{normalized:.2f}" if isinstance(normalized, (int, float)) else str(normalized)
         if card.get("completedSuccessfully"):
@@ -102,27 +181,34 @@ class EnvironmentManager:
                 lines.append(f"- {item.get('name')}: {item.get('score')}/{item.get('maxScore')} ({state})")
         return "\n".join(lines) 
     
-    def randomize_start_positions(self,  spawn_seed: int) -> None:
+    def randomize_start_positions(self, spawn_seed: int) -> None:
         """Place each user agent on a distinct passable landmark."""
-        world = self._env.world
-        agents = world.getUserAgents()
-        occupied = {agent.getWorldLocation() for agent in agents + world.getNPCAgents()}
-        landmarks = {}
-        for name, location in sorted(world.getTeleportLocations().items()):
-            position = (location["gridX"], location["gridY"])
-            if position not in occupied and world.isPassable(*position)[0]:
-                landmarks.setdefault(position, name)
-        if len(landmarks) < len(agents):
-            raise ValueError(f"Need {len(agents)} unoccupied landmarks, found {len(landmarks)}.")
-
-        positions = Random(spawn_seed).sample(list(landmarks), len(agents))
-        for agent_idx, (agent, (x, y)) in enumerate(zip(agents, positions)):
-            world.removeObject(agent)
-            world.addObject(x, y, Layer.AGENT, agent)
-            print(f"Agent {agent_idx} spawn: {landmarks[(x, y)]} at ({x}, {y})")
-
+        if self._env is None:
+            raise RuntimeError("Environment is not built.")
+        self._env.randomize_spawns(spawn_seed)
 
     def save_shared_frame(self) -> Path:
         """Save the whole map with each user agent's index drawn on its tile."""
-        return save_shared_frame(self._env)
+        if self._env is None:
+            raise RuntimeError("Environment is not built.")
+        return self._env.save_shared_frame()
+
+
+def _place_agents_on_landmarks(api: DiscoveryWorldAPI, spawn_seed: int) -> None:
+    world = api.world
+    agents = world.getUserAgents()
+    occupied = {agent.getWorldLocation() for agent in agents + world.getNPCAgents()}
+    landmarks = {}
+    for name, location in sorted(world.getTeleportLocations().items()):
+        position = (location["gridX"], location["gridY"])
+        if position not in occupied and world.isPassable(*position)[0]:
+            landmarks.setdefault(position, name)
+    if len(landmarks) < len(agents):
+        raise ValueError(f"Need {len(agents)} unoccupied landmarks, found {len(landmarks)}.")
+
+    positions = Random(spawn_seed).sample(list(landmarks), len(agents))
+    for agent_idx, (agent, (x, y)) in enumerate(zip(agents, positions)):
+        world.removeObject(agent)
+        world.addObject(x, y, Layer.AGENT, agent)
+        print(f"Agent {agent_idx} spawn: {landmarks[(x, y)]} at ({x}, {y})")
 

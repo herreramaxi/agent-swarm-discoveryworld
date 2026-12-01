@@ -6,7 +6,7 @@ from typing import Annotated, Any, NotRequired
 from langchain.agents import AgentState, create_agent
 from langchain.messages import HumanMessage
 from langsmith import BaseModel
-from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
+from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import SharedEnvironment
 
 class PlayerState(AgentState):
     actions_succeeded: NotRequired[Annotated[int, operator.add]]
@@ -16,7 +16,7 @@ class PlayerState(AgentState):
 class AgenticPlayer:
     agent_idx: int
     model: BaseModel
-    environment: DiscoveryWorldAPI   
+    environment: SharedEnvironment   
     max_num_steps: int 
     agent: Any | None = None
     message_history: list[Any] = field(default_factory=list)

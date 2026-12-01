@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from a4ai_project.agents.agentic.AgentSwarm.agent_swarm_context import AgentSwarmContext, AgentSwarmContext
+from a4ai_project.ui.board_data_manager import BoardDataManager
 from langchain.messages import ToolMessage
 from langchain.tools import ToolRuntime, tool
 from langgraph.types import Command
@@ -11,14 +14,14 @@ def list_available_actions(runtime: ToolRuntime[AgenticPlayerContext]):
     """List all the available actions an agent can perform in a given enviroment. 
     These actions would not change once the environment is created.
     """
-    return runtime.context.environment.listKnownActions(limited=False)
+    return runtime.context.environment.list_known_actions()
 
 @tool
 def list_teleport_locations_available(runtime: ToolRuntime[AgenticPlayerContext]):
     """List all the available teleport locations an agent can use to teleport within a given enviroment. 
     These teleport locations would not change once the environment is created.
     """
-    return runtime.context.environment.listTeleportLocationsDict()
+    return runtime.context.environment.list_teleport_locations()
 
 @tool
 def get_observation(runtime: ToolRuntime[AgenticPlayerContext]):
@@ -28,8 +31,8 @@ def get_observation(runtime: ToolRuntime[AgenticPlayerContext]):
     
     agent_idx = runtime.context.agent_idx
     env = runtime.context.environment
-    
-    obs = env.getAgentObservation(agentIdx=agent_idx)
+
+    obs = env.get_observation(agent_idx)
     obs.pop("vision", None)
     # print(obs)
     return obs
@@ -51,9 +54,7 @@ def perform_action_in_environment(action: WorldAction| DialogueChoice , runtime:
     env = context.environment
     action_dict = action.model_dump(mode="json")
 
-    result = env.performAgentAction(agentIdx=agent_idx, actionJSON=action_dict)
-    if result.get("success") is False:
-        result = {**result, "message": env.ui[agent_idx].lastActionMessage}
+    result = env.perform_action(agent_idx, action_dict)
 
     succeeded = result.get("success") is True
     result["success"] = succeeded
@@ -77,8 +78,11 @@ def tick_environment_world_old(runtime: ToolRuntime[AgenticPlayerContext]):
     """
     environment = runtime.context.environment
     response = environment.tick()
-    if response["success"]:
-        print(f"-----------> STEP: {environment.world.getStepCounter()}")
+    step = environment.step_counter()
+    if response.get("success"):
+        print(f"-----------> STEP: {step}")
+        environment.save_shared_frame()
+        BoardDataManager(frame_dir=Path(environment.frame_dir())).save_current_step(step)
     else:
         print("-----------> tick_environment_world FAILED")
     return response
