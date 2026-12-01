@@ -14,6 +14,30 @@ def post_message_in_blackboard(message: str,runtime: ToolRuntime[AgentSwarmConte
     
     return f"Posted message into blackboard -> {posted_message.get_formatted_messsage()}"
 
+@tool
+def list_online_agents(runtime: ToolRuntime[AgentSwarmContext]):
+    """List agents connected to the blackboard.
+
+    Call this before waiting for a peer or addressing one by nickname.
+    If the list contains only you, no peer message will arrive.
+    """
+    ctx = runtime.context
+
+    if not ctx.blackboard:
+        return "Blackboard not attached"
+
+    clients = ctx.blackboard.list_clients()
+    if not clients:
+        return "No agents are online."
+
+    lines = []
+    for client in clients:
+        you = " (you)" if client["nickname"] == ctx.agent_nickname else ""
+        lines.append(
+            f"@{client['nickname']}{you} index={client['agent_idx']} uuid={client['uuid']}"
+        )
+    return "\n".join(lines)
+
 @tool    
 def read_recent_messages_from_blackboard(runtime: ToolRuntime[AgentSwarmContext], limit:int =10):
     """Read blackboard messages after your last read message ID."""

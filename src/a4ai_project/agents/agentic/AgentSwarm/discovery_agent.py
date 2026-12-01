@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
 from a4ai_project.agents.agentic.AgentSwarm.agent_swarm_context import AgentSwarmContext
-from a4ai_project.agents.agentic.AgentSwarm.tools.blackboard_tools import post_message_in_blackboard, read_recent_messages_from_blackboard
+from a4ai_project.agents.agentic.AgentSwarm.tools.blackboard_tools import list_online_agents, post_message_in_blackboard, read_recent_messages_from_blackboard
 from a4ai_project.agents.agentic.AgentSwarm.tools.environment_tools import get_observation, list_available_actions, list_teleport_locations_available, perform_action_in_environment, tick_environment_world, tick_environment_world_old
 from dataclasses import dataclass, field
 import operator
@@ -56,7 +56,8 @@ class DiscoveryAgent(SwarmAgentBase):
                 tick_environment_world,
                 
                 post_message_in_blackboard,
-                read_recent_messages_from_blackboard
+                read_recent_messages_from_blackboard,
+                list_online_agents
             ],
             middleware= [],         
             system_prompt= self._get_system_prompt(),
@@ -109,15 +110,18 @@ as possible. Introduce yourself in the blackboard so other agents are aware of y
 
 ## Wake-up protocol
 
-1. **Read the blackboard.** Before acting, call
+1. **See who is online.** Call `list_online_agents` before waiting for a
+    peer or mentioning one. Address only nicknames from that list. If you
+    are the only agent online, do the work yourself.
+2. **Read the blackboard.** Before acting, call
     `read_recent_messages_from_blackboard`. Check what peers have discovered,
     which subtasks they have claimed, and who has acted this step.
-2. **Prioritize mentions.** Address requests for `@{self.agent_nickname}`
+3. **Prioritize mentions.** Address requests for `@{self.agent_nickname}`
     or `@all` before starting unrelated exploration.
-3. **Coordinate with peers.** Use `@nickname` when handing off a turn,
+4. **Coordinate with peers.** Use `@nickname` when handing off a turn,
     claiming a subtask, requesting help, or asking a peer to tick. Reserve
     `@all` for discoveries that affect everyone and step-completion broadcasts.
-4. **Coordinate the tick.** The world advances only when someone calls
+5. **Coordinate the tick.** The world advances only when someone calls
     `tick_environment_world`. Use blackboard mentions to coordinate who
     will tick. Wait until all active peers have finished acting for the
     current world step before advancing it.
@@ -142,8 +146,10 @@ as possible. Introduce yourself in the blackboard so other agents are aware of y
 ## End your turn
 
 - Return `ContinueEpisode` when you have finished acting or communicating
-    for this wake-up and are ready to wait for the next blackboard update
-    or world step.
+    for this wake-up. When peers are online, set `wait_seconds` to how
+    long you are willing to wait for another agent before continuing.
+    Use 0 to continue immediately. Use a higher value, at most 15, only
+    when you are blocked on a peer.
 - Return `FinishEpisode` only when the overall scientific task is solved
     or `world_steps` has reached {self.max_num_steps}.
     """

@@ -1,31 +1,34 @@
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 
-from a4ai_project.agents.agentic.AgentSwarm.communication.RouterSystem1 import RouterSystem1
 from a4ai_project.agents.agentic.AgentSwarm.discovery_agent import SwarmAgentBase
-from a4ai_project.agents.agentic.AgentSwarm.swarm_agent_member import STOP, SwarmAgentMember
+from a4ai_project.agents.agentic.AgentSwarm.swarm_agent_harness import SwarmAgentHarness, STOP
 from a4ai_project.agents.shared_model import FinishEpisode
 from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import Blackboard
 
 @dataclass
 class Swarm:
-    _blackboard: Blackboard = field(default_factory=lambda: Blackboard(router=RouterSystem1(), drop_tables=True))
-    _swarm_members: list[SwarmAgentMember] = field(default_factory = list)
+    storage: Blackboard
+    _swarm_members: list[SwarmAgentHarness] = field(default_factory = list)
         
     def join(self, agents: SwarmAgentBase | list[SwarmAgentBase]):
         if not isinstance(agents, list):
             agents = [agents]
         for agent in agents:
-            swarm_member = SwarmAgentMember(agent=agent)
-            swarm_member.subscribe(self._blackboard)
+            swarm_member = SwarmAgentHarness(agent=agent)
+            swarm_member.subscribe(self.storage)
             self._swarm_members.append(swarm_member)
             
-    def invoke(self, task: str):    
+    def invoke(self, task: str, completion_message: Callable[[], str] | None = None):    
         finished = None
         finished_by = None
         
-        self._blackboard.broadcast_message("system", task)       
-        
+        self.storage.broadcast_message("system", task)
+        if len(self.storage.list_clients()) <= 1:
+            for harness in self._swarm_members:
+                harness.inbox_timeout = 0
+
         with ThreadPoolExecutor(max_workers=len(self._swarm_members)) as pool:
             try:
                 futures = {
@@ -40,7 +43,10 @@ class Swarm:
                     structured = outcome.get("structured_response")
                     if finished is None and isinstance(structured, FinishEpisode):
                         finished = structured
-                        # finished_by = futures[future].agent_nickname
+                        # finished_by = futures[future].
+                        
+                        notice = completion_message() if completion_message else "Task completed."
+                        self.storage.broadcast_message("system", notice) 
                         for harness in self._swarm_members:
                             harness.queue.put(STOP)
             except BaseException:
@@ -52,7 +58,7 @@ class Swarm:
         if finished is None:
             raise RuntimeError("All harnesses exited without a FinishEpisode.")
 
-        self._blackboard.backup()       
+        # self.storage.backup()       
      
         response = {
             # "finished_by": finished_by,

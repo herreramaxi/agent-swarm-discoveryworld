@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import Enum
 from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 from langchain_core.language_models.chat_models import BaseChatModel
-from a4ai_project.agents.agentic.AgentSwarm.swarm_agent_member import SwarmAgentMember
+from a4ai_project.agents.agentic.AgentSwarm.swarm_agent_harness import SwarmAgentHarness
 from a4ai_project.agents.agentic.AgenticPlayer.agentic_player import AgenticPlayer
 from a4ai_project.agents.baselines.base import BaseAgent
 from a4ai_project.agents.baselines.RandomAgent import RandomAgent
@@ -63,6 +63,6 @@ class AgentsFactory:
            return  AgenticPlayer(agent_idx=agent_idx, model = model,environment=environment, max_num_steps = max_num_steps)
        
         if agent_type is AgentType.BlackboardAgenticPlayer:
-            return  SwarmAgentMember(agent_idx=agent_idx, agent_nickname= agent_nickname, model = model,environment=environment, max_num_steps = max_num_steps)
+            return  SwarmAgentHarness(agent_idx=agent_idx, agent_nickname= agent_nickname, model = model,environment=environment, max_num_steps = max_num_steps)
 
         raise ValueError(f"Unsupported agent type: {agent_type!r}")

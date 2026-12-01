@@ -24,7 +24,8 @@ class BoardMessage:
 @dataclass
 class Blackboard:
     router: RouterSystem1 = field(default_factory=RouterSystem1)
-    inboxes_by_topic: dict[str, Queue] = field(default_factory=dict)        
+    inboxes_by_topic: dict[str, Queue] = field(default_factory=dict)
+    clients_by_nickname: dict[str, dict[str, Any]] = field(default_factory=dict)
     db_path: Path = Path("blackboard.sqlite")
     drop_tables: bool = False
     # field(default_factory=default_blackboard_path)
@@ -52,9 +53,9 @@ class Blackboard:
 
     def backup(self) -> str:
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        path_db_backup = Path(f"blackboard-{stamp}.sqlite")
+        path_db_backup = self.db_path.with_name(f"blackboard-{stamp}.sqlite")
         path_db_backup.parent.mkdir(parents=True, exist_ok=True)
-       
+
         print(f"backing-up database into: {path_db_backup}")
         with self._connection() as source, sqlite3.connect(path_db_backup) as destination:
             source.backup(destination)
@@ -74,10 +75,19 @@ class Blackboard:
     
     def subscribe(self, agent: Any) -> Queue: 
         queue =  Queue()    
-        self.inboxes_by_topic[agent.agent_nickname] =  queue   
+        self.inboxes_by_topic[agent.agent_nickname] =  queue
+        self.clients_by_nickname[agent.agent_nickname] = {
+            "nickname": agent.agent_nickname,
+            "agent_idx": agent.agent_idx,
+            "uuid": agent.uuid,
+        }
         self.router.criteria[agent.agent_nickname] = f"Messages addressed to {agent.agent_nickname}, agent index {agent.agent_idx}, UUID {agent.uuid}"  
             
         return queue
+
+    def list_clients(self) -> list[dict[str, Any]]:
+        """Agents that have subscribed and can receive messages."""
+        return list(self.clients_by_nickname.values())
                            
     def _publish_message(self, author:str, message: str, destination: str):        
         created_at_iso = datetime.now(timezone.utc).isoformat()

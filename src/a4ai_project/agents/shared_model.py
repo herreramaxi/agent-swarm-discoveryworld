@@ -13,7 +13,7 @@ class DialogueChoice(BaseModel):
     chosen_dialog_option_int: int = Field(description="Number of the dialog option to select")
     
 class ContinueEpisode(BaseModel):
-    """End this player's turn. The harness resumes it on the next wake-up."""
+    """End this turn and wait to be woken again."""
 
     turn_summary: str = Field(
         description="Briefly state what you did, observed, or learned this turn."
@@ -22,9 +22,17 @@ class ContinueEpisode(BaseModel):
         default=None,
         description="A reply or event you expect, if any.",
     )
+    wait_seconds: int = Field(
+        default=5,
+        description=(
+            "Seconds you are willing to wait for another agent before continuing. "
+            "Use 0 to continue immediately. "
+            "Use a higher value, at most 15, only when you are blocked on a peer."
+        ),
+    )
 
 class FinishEpisode(BaseModel):
-    """Request that the harness end the episode for all players."""
+    """End the episode for every agent."""
 
     reason: Literal["solved", "cannot_complete"]
     final_summary: str = Field(

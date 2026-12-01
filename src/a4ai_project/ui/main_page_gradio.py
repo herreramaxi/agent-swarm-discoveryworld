@@ -158,7 +158,7 @@ def render() -> tuple[str, str, str]:
     identities = board.agent_identities() if board else {}
     info = board.run_info() if board else {}
     scorecard = board.scorecard() if board else None
-    messages = BoardDataManager.load_messages()
+    messages = board.load_messages() if board else []
     return (
         header_html(info, len(frames) or len(identities), messages, scorecard),
         agents_html(identities, frames),

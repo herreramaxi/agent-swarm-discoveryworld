@@ -1,9 +1,12 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from pathlib import Path
 import time
 
 from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 
+from a4ai_project.agents.agentic.AgentSwarm.communication.RouterSystem1 import RouterSystem1
+from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import Blackboard
 from a4ai_project.agents.agentic.AgentSwarm.discovery_agent import DiscoveryAgent
 from a4ai_project.agents.agentic.AgentSwarm.swarm import Swarm
 from a4ai_project.agents.agentic.AgentSwarm.environment.environment_manager import EnvironmentManager
@@ -23,9 +26,7 @@ class SwarmAgentRuuner(ABC):
                                 seed=self.config.seed, 
                                 numUserAgents=self.config.numUserAgents,
                                 spawnSeed=self.config.spawnSeed)
-        self._env = self._env_manager.build()
-        #TODO: need to show in the UI the score and completion cards
-    #if episode is complete , need to inform agents, so they can complete smoothly and we can analyze blackboard to learn and produce episodic memory                      
+        self._env = self._env_manager.build()                
 
     def run(self):
         print(f"Running agent configuration: \n{self.config}")
@@ -34,7 +35,12 @@ class SwarmAgentRuuner(ABC):
                     
         self.on_task_ready(self.config, task_description)
         
-        swarm = Swarm()   
+        storage = Blackboard(
+            router=RouterSystem1(),
+            db_path=Path(self._env.FRAME_DIR) / "blackboard.sqlite",
+            drop_tables=True,
+        )
+        swarm = Swarm(storage=storage)
         agents =[
                     DiscoveryAgent(agent_idx = i,
                                     uuid= self.get_uuid(self._env, i),
@@ -50,7 +56,10 @@ class SwarmAgentRuuner(ABC):
         self.on_agents_joined(agents)    
                                         
         startTime = time.time() 
-        result = swarm.invoke(task_description)               
+        result = swarm.invoke(
+            task_description,
+            completion_message=self._env_manager.task_score_message,
+        )               
         deltaTime = time.time() - startTime
            
         self.on_run_finished()

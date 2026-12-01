@@ -14,17 +14,7 @@ class SwarnAgentRunnerUI(SwarmAgentRuuner):
         print("AgentRunnerUI - __post_init__")
         
         self._board_data_manager =  BoardDataManager(frame_dir = Path(self._env.FRAME_DIR))
-        
-    def on_run_finished(self):
-        print("Final scorecard: ")
-        scorecard = self._env.getTaskScorecard()
-        print(json.dumps(scorecard, indent=4, sort_keys=True))
-
-        self._board_data_manager.save_task_scorecard(scorecard)
-
-    def on_agents_joined(self,agents):
-        self._board_data_manager.save_agents_info(agents)
-
+         
     def on_task_ready(self, config, task_description):
         self._board_data_manager.save_task_info(
             scenarioName = config.scenarioName,
@@ -32,3 +22,13 @@ class SwarnAgentRunnerUI(SwarmAgentRuuner):
             numUserAgents=config.numUserAgents,
             task_description =task_description
             )
+        
+    def on_agents_joined(self,agents):
+        self._board_data_manager.save_agents_info(agents)
+    
+    def on_run_finished(self):
+        print("Final scorecard: ")
+        scorecard = self._env.getTaskScorecard()
+        print(json.dumps(scorecard, indent=4, sort_keys=True))
+
+        self._board_data_manager.save_task_scorecard(scorecard)

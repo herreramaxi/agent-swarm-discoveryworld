@@ -2,6 +2,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from random import Random
+import shutil
 
 from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 import pygame
@@ -18,6 +19,7 @@ class EnvironmentManager:
     _env: DiscoveryWorldAPI |None = None
     
     def build(self):
+        self.clear_frame_dir()
         self._env = DiscoveryWorldAPI(threadID=self.threadId)
         success = self._env.loadScenario(
             scenarioName=self.scenarioName, 
@@ -34,9 +36,46 @@ class EnvironmentManager:
             self.randomize_start_positions(self.spawnSeed)
             
         return self._env
+
+    def frame_dir(self) -> Path:
+        """Same relative path DiscoveryWorldAPI uses for this thread id."""
+        return Path("video") / f"frames-thread{self.threadId}"
+
+    def clear_frame_dir(self) -> None:
+        """Remove a previous run that reused this thread id."""
+        frame_dir = self.frame_dir()
+        if frame_dir.exists():
+            print(f"Clearing previous run folder: {frame_dir}")
+            shutil.rmtree(frame_dir)
     
     def get_task_description(self):
-        return self._env.world.taskScorer.tasks[0].taskDescription 
+        return self._env.world.taskScorer.tasks[0].taskDescription
+
+    def task_score_message(self) -> str:
+        """Plain-text scorecard for the blackboard at the moment the episode ends."""
+        card = self._env.getTaskScorecard()[0]
+        normalized = card.get("scoreNormalized")
+        normalized_text = f"{normalized:.2f}" if isinstance(normalized, (int, float)) else str(normalized)
+        if card.get("completedSuccessfully"):
+            headline = "Task completed successfully."
+        elif card.get("completed"):
+            headline = "Task completed."
+        else:
+            headline = "Episode finished. The task is not complete."
+        lines = [
+            headline,
+            f"task: {card.get('taskName')}",
+            f"score: {card.get('score')}/{card.get('maxScore')} (normalized {normalized_text})",
+            f"completed: {bool(card.get('completed'))}",
+            f"completedSuccessfully: {bool(card.get('completedSuccessfully'))}",
+        ]
+        items = card.get("scoreCard") or []
+        if items:
+            lines.append("items:")
+            for item in items:
+                state = "done" if item.get("completed") else "open"
+                lines.append(f"- {item.get('name')}: {item.get('score')}/{item.get('maxScore')} ({state})")
+        return "\n".join(lines) 
     
     def randomize_start_positions(self,  spawn_seed: int) -> None:
         """Place each user agent on a distinct passable landmark."""

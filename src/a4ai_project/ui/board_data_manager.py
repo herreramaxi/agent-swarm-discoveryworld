@@ -7,7 +7,6 @@ import json
 import re
 from pathlib import Path
 
-from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 from dotenv import load_dotenv
 
 from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import Blackboard, BoardMessage
@@ -15,7 +14,6 @@ from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import Blac
 ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(ROOT / ".env")
 
-DB = ROOT / "notebooks" / "blackboard.sqlite"
 FRAMES_ROOT = ROOT / "notebooks" / "video"
 FRAME_NAME = re.compile(r"ui_agent_(\d+)_frame_(\d+)\.png$")
 
@@ -25,15 +23,16 @@ class BoardDataManager:
     _agents_path: Path = field(init=False)
     _run_path: Path = field(init=False)
     _scorecard_path: Path = field(init=False)
+    _blackboard_path: Path = field(init=False)
     
     def __post_init__(self):       
         self.frame_dir = Path(self.frame_dir)
-        self._agents_path =  self.frame_dir / "agents.json"
-        self._run_path =self.frame_dir / "run.json"
-        self._scorecard_path =  self.frame_dir /"scorecard.json"
+        self._agents_path = self.frame_dir / "agents.json"
+        self._run_path = self.frame_dir / "run.json"
+        self._scorecard_path = self.frame_dir / "scorecard.json"
+        self._blackboard_path = self.frame_dir / "blackboard.sqlite"
         
         self.frame_dir.mkdir(parents=True, exist_ok=True)
-        # self._agents_path .write_text("[]", encoding="utf-8")
         
         
     def save_task_info(self, scenarioName, difficultyStr,numUserAgents,task_description):
@@ -138,7 +137,8 @@ class BoardDataManager:
         return ""
 
 
-    @staticmethod
-    def load_messages() -> list[BoardMessage]:
+    def load_messages(self) -> list[BoardMessage]:
         # read_messages returns newest first. The board shows the oldest at the top.
-        return list(reversed(Blackboard(db_path=DB).read_messages()))
+        if not self._blackboard_path.exists():
+            return []
+        return list(reversed(Blackboard(db_path=self._blackboard_path).read_messages()))

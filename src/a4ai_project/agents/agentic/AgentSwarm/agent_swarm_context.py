@@ -1,5 +1,6 @@
 
 from dataclasses import dataclass
+
 from discoveryworld.DiscoveryWorldAPI import DiscoveryWorldAPI
 from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import Blackboard
 
@@ -8,4 +9,4 @@ class AgentSwarmContext:
     agent_idx: int
     agent_nickname: str
     environment: DiscoveryWorldAPI
-    blackboard: Blackboard|None
+    blackboard: Blackboard | None
