@@ -17,6 +17,8 @@ class AgentType(str, Enum):
     LLMAgentMultiTurn = "LLMAgentMultiTurn"
     AgenticPlayer = "AgenticPlayer"
     BlackboardAgenticPlayer = "BlackboardAgenticPlayer"
+    BlackboardAgenticPlayerV2 = "BlackboardAgenticPlayerV2"
+    BlackboardAgenticPlayerV3 = "BlackboardAgenticPlayerV3"
 
 @dataclass(frozen=True)
 class AgentConfiguration:

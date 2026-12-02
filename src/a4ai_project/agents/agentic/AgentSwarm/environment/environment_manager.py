@@ -85,9 +85,39 @@ class SharedEnvironment:
                 result = {**result, "message": self._api.ui[agent_idx].lastActionMessage}
             return result
 
-    def tick(self):
+    def acted_agent_indices(self) -> set[int]:
+        """Indices of user agents that have already spent their action in the current world step."""
         with self._lock:
-            return self._api.tick()
+            return set(self._api.agentsThatHaveActedThisStep)
+
+    def has_acted_this_step(self, agent_idx: int) -> bool:
+        with self._lock:
+            return agent_idx in self._api.agentsThatHaveActedThisStep
+
+    def tick(self, from_step: int | None = None):
+        """Advance the world by one step.
+
+        When `from_step` is provided, performs an atomic compare-and-tick so
+        concurrent callers attempting to advance the same step only tick once.
+        """
+        with self._lock:
+            current_step = self._api.world.getStepCounter()
+            if from_step is not None and current_step != from_step:
+                return {
+                    "errors": [],
+                    "success": True,
+                    "already_advanced": True,
+                    "world_step": current_step,
+                }
+            response = self._api.tick()
+            new_step = self._api.world.getStepCounter()
+            if from_step is not None:
+                return {
+                    **response,
+                    "already_advanced": False,
+                    "world_step": new_step,
+                }
+            return response
 
     def step_counter(self) -> int:
         with self._lock:

@@ -11,6 +11,12 @@ class WorldAction(BaseModel):
 class DialogueChoice(BaseModel):
     """An option selected from the current dialog (Use this when agent is in dialogue)."""
     chosen_dialog_option_int: int = Field(description="Number of the dialog option to select")
+
+class PassStep(BaseModel):
+    """Pass this world step without performing an action (advances one simulation tick)."""
+    pass_step: Literal[True] = Field(
+        description="Set to true to pass this world step without acting."
+    )
     
 class ContinueEpisode(BaseModel):
     """End this turn and wait to be woken again."""
