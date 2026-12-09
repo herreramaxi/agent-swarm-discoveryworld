@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 import operator
+from pathlib import Path
 from typing import Annotated, Any, NotRequired
 
 from langchain.agents import AgentState, create_agent
@@ -34,6 +35,7 @@ from a4ai_project.agents.agentic.AgentSwarmV3.tools.environment_tools import (
     make_world_step_advancer,
     perform_action_in_environment,
 )
+from a4ai_project.agents.agentic.common.middleware.skill_middleware import SkillMiddleware
 from a4ai_project.agents.shared_model import FinishEpisode
 
 
@@ -50,6 +52,8 @@ class DiscoveryAgent(SwarmAgentBase):
     environment: SharedEnvironment
     max_num_steps: int
     step_barrier: PhaseBarrier | None = None
+    use_skills: bool = False
+    skills_dir: str | Path | None = None
     agent: Any | None = None
     message_history: list[Any] = field(default_factory=list)
     uuid: int = 0
@@ -58,7 +62,10 @@ class DiscoveryAgent(SwarmAgentBase):
 
     def __post_init__(self) -> None:
         self.uuid = self.environment.agent_uuid(self.agent_idx)
-
+        middleware = build_swarm_middleware()
+        if self.use_skills:
+            middleware.append(SkillMiddleware(skills_location=self.skills_dir))
+        
         self.agent = create_agent(
             model=self.model,
             context_schema=AgentSwarmContext,
@@ -73,7 +80,7 @@ class DiscoveryAgent(SwarmAgentBase):
                 list_online_agents,
                 wait_for_message,
             ],
-            middleware=build_swarm_middleware(),
+            middleware=middleware,
             system_prompt=self._get_system_prompt(),
             response_format=ToolStrategy(FinishEpisode),
         )
@@ -111,15 +118,29 @@ class DiscoveryAgent(SwarmAgentBase):
 
         return response
 
+    def summarize_episode(self):
+        prompt= HumanMessage(
+            f"Episode finished. In 4-5 concise bullets, summarize as @{self.agent_nickname}: "
+            "(1) subtasks attempted, (2) action errors hit and what fixed them, "
+            "(3) reusable environment/coordination lessons. Do NOT include UUIDs or coordinates."
+        )
+        
+        response = self.model.invoke([*self.message_history, prompt])
+        return f"### @{self.agent_nickname}, episode summary:\n{response.text}"
+            
+
     def _get_system_prompt(self) -> str:
         return f"""You are DiscoveryWorld agent @{self.agent_nickname} (agent_idx={self.agent_idx}, uuid={self.uuid}).
-Accomplish the task accurately in as few world steps as possible, collaborating with any teammates online.
+Accomplish the task accurately and efficiently, collaborating with any teammates online.
+Prefer fewer world steps, but never end the episode early.
+Introduce yourself in the blackboard so other agents are aware of you.
 
 ## Execution Rules
-- Step limit: stop and call `FinishEpisode(reason="cannot_complete", ...)` if `world_step` reaches {self.max_num_steps}.
 - Each `perform_action_in_environment` call submits your turn and automatically advances the world by one step once all active agents have submitted.
 - Submit `DialogueChoice` when `is_in_dialog` is true, `PassStep` to advance one step without acting, or `WorldAction` otherwise (valid action names, supplied UUIDs, `null` for unused arguments).
-- Call `FinishEpisode(reason="solved", ...)` only after `get_observation` confirms `taskProgress` is completed.
+- Call `FinishEpisode(reason="solved", ...)` only after `get_observation` shows `taskProgress` is completed (`completed: true`).
+- Call `FinishEpisode(reason="cannot_complete", ...)` only when `world_step` has reached {self.max_num_steps}.
+- If the task is not completed and `world_step` is still below the limit, keep working — do not call `FinishEpisode`.
 
 ## Environment Guidelines
 - Teleporting moves only you, not objects; pick up movable objects before transporting them.
@@ -127,7 +148,8 @@ Accomplish the task accurately in as few world steps as possible, collaborating 
 - If an action fails, use its message and `get_observation` to resolve the missing prerequisite rather than repeating the same action.
 
 ## Team Coordination
-- Check `list_online_agents` at the start. Messages to `@{self.agent_nickname}` or `@all` arrive automatically between tool calls.
+- Check `list_online_agents` at the start. Address only nicknames from that list. Messages to `@{self.agent_nickname}` or `@all` arrive automatically between tool calls.
+- When posting, always address peers with `@nickname` (or `@all` for shared findings). Use `@nickname` for handoffs, subtask claims, help requests, and directed questions — never bare names like "agent-1" or vague "you".
 - Keep blackboard messages concise (subtask splits, measurements, findings — never routine action logs).
 - When waiting on a teammate to finish a multi-step subtask before you can act again, call `wait_for_message` instead of taking dummy actions.
 """

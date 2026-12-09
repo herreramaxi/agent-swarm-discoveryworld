@@ -70,7 +70,7 @@ class Swarm:
 
         if finished is None:
             raise RuntimeError("All harnesses exited without a structured completion.")
-
+        
         payload = (
             finished.model_dump()
             if hasattr(finished, "model_dump")

@@ -18,7 +18,7 @@ class BoardMessage:
     body: str
     created_at: str
     
-    def get_formatted_messsage(self):
+    def get_formatted_message(self):
         return f"{self.author}: {self.body}"
 
 @dataclass

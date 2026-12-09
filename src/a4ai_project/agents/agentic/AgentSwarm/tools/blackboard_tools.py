@@ -12,7 +12,7 @@ def post_message_in_blackboard(message: str,runtime: ToolRuntime[AgentSwarmConte
     
     posted_message = ctx.blackboard.post_message(ctx.agent_nickname, message)
     
-    return f"Posted message into blackboard -> {posted_message.get_formatted_messsage()}"
+    return f"Posted message into blackboard -> {posted_message.get_formatted_message()}"
 
 @tool
 def list_online_agents(runtime: ToolRuntime[AgentSwarmContext]):

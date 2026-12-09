@@ -22,7 +22,7 @@ class BoardMessage:
     body: str
     created_at: str
 
-    def get_formatted_messsage(self) -> str:
+    def get_formatted_message(self) -> str:
         return f"{self.author}: {self.body}"
 
     def get_formatted_message(self) -> str:

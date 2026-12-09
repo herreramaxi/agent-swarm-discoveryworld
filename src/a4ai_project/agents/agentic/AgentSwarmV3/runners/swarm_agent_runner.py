@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import json
+import logging
 from pathlib import Path
 import time
 
@@ -20,6 +21,7 @@ from a4ai_project.agents.agentic.AgentSwarmV3.library.swarm import Swarm
 from a4ai_project.agents.agentic.AgentSwarmV3.tools.environment_tools import (
     make_world_step_advancer,
 )
+from a4ai_project.agents.agentic.common.learners.skills_learner import SkillsLearner
 from a4ai_project.ui.board_data_manager import BoardDataManager
 
 
@@ -74,6 +76,8 @@ class SwarmAgentRunnerV3:
                 environment=self._env,
                 max_num_steps=self.config.numSteps,
                 step_barrier=step_barrier,
+                use_skills=self.config.use_skills,
+                skills_dir=self.config.skills_dir,
             )
             for i in range(self.config.numUserAgents)
         ]
@@ -90,6 +94,16 @@ class SwarmAgentRunnerV3:
         delta_time = time.time() - start_time
 
         self.on_run_finished()
+
+        if self.config.learn_skills:
+            response = SkillsLearner(
+                agents=agents,
+                blackboard=storage,
+                scorecard=self._env.task_scorecard(),
+                skills_location=self.config.skills_dir,
+            ).learn()
+            logging.info(f"SkillsLearner response: {response}")
+
         return self.build_result(agents, result, delta_time)
 
     def on_run_finished(self) -> None:

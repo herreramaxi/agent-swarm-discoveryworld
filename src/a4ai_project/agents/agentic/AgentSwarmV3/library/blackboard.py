@@ -23,7 +23,7 @@ class BoardMessage:
     body: str
     created_at: str
 
-    def get_formatted_messsage(self) -> str:
+    def get_formatted_message(self) -> str:
         return f"{self.author}: {self.body}"
 
     def get_formatted_message(self) -> str:
@@ -319,13 +319,14 @@ class Blackboard:
             if nickname in self.clients_by_nickname:
                 self.clients_by_nickname[nickname]["status"] = "active"
 
-    def read_messages(self, limit: int | None = None) -> list[BoardMessage]:
+    def read_messages(self, limit: int | None = None, descending: bool = True) -> list[BoardMessage]:
+        query = "SELECT * FROM messages ORDER BY id DESC" if descending else "SELECT * FROM messages ORDER BY id ASC"    
         with self._connection() as db:
             if limit is None:
-                cursor = db.execute("SELECT * FROM messages ORDER BY id DESC")
+                cursor = db.execute(query)
             else:
                 cursor = db.execute(
-                    "SELECT * FROM messages ORDER BY id DESC LIMIT ?",
+                    query + " LIMIT ?",
                     (limit,),
                 )
             rows = cursor.fetchall()
