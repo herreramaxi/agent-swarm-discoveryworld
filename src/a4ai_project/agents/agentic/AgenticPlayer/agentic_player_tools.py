@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from a4ai_project.agents.agentic.AgentSwarm.agent_swarm_context import AgentSwarmContext, AgentSwarmContext
 from a4ai_project.ui.board_data_manager import BoardDataManager
 from langchain.messages import ToolMessage
 from langchain.tools import ToolRuntime, tool
@@ -39,15 +38,15 @@ def get_observation(runtime: ToolRuntime[AgenticPlayerContext]):
     
 @tool
 def perform_action_in_environment(action: WorldAction| DialogueChoice , runtime: ToolRuntime[AgenticPlayerContext]):
-    """Attempt one action in the environment.
+    """Attempt one action in the environment for the current world step.
 
-    On failure, diagnose the returned message and choose a corrected or
-    prerequisite action before continuing.
+    Whether the action succeeds or fails, call `tick_environment_world_old` before
+    attempting another action. On failure, diagnose the returned message and resolve
+    any missing prerequisite on the next step.
 
-    Notify other agents in the environment via blackboard.
     Args:
-        action (ActionResponse | DialogResponse): The action to be performed in the environment.
-            The action can be DialogResponse only if agent is within dialogue.
+        action (WorldAction | DialogueChoice): Submit `DialogueChoice` when `is_in_dialog`
+            is true, or `WorldAction` otherwise.
     """    
     context = runtime.context
     agent_idx = context.agent_idx
@@ -73,8 +72,7 @@ def perform_action_in_environment(action: WorldAction| DialogueChoice , runtime:
 def tick_environment_world_old(runtime: ToolRuntime[AgenticPlayerContext]):
     """Advance the DiscoveryWorld simulation by one step.
 
-    Call this tool only once per step, after every agent has performed exactly
-    one action in that step.
+    Call this tool after `perform_action_in_environment` before attempting another action.
     """
     environment = runtime.context.environment
     response = environment.tick()

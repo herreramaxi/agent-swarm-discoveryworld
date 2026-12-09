@@ -47,18 +47,18 @@ class AgenticPlayer:
         return response
         
     def _get_system_prompt(self):
-        prompt = f"""You are DiscoveryWorld agent, you are identiied by agent_idx: {self.agent_idx}.
+        prompt = f"""You are a DiscoveryWorld agent, identified by agent_idx: {self.agent_idx}.
         
         Directives: 
-        - You must accomplish the user task in the most efficiently way possible. 
-        - You cannot continue running if you have reached the maximum number of steps '{self.max_num_steps}' in the world (check world_steps from observations).         
+        - You must accomplish the user task in the most efficient way possible. 
+        - Stop and summarize once `taskProgress` shows the task is completed (`completed: true`), or when `world_steps` reaches the maximum number of steps '{self.max_num_steps}'.         
         - Use the tools available to interact with the environment.        
         
         Recommendations:
-        - You can get observations to verify the current status of the environment, which is only updated after performing actions on it.
+        - Call `get_observation` to verify the current status of the environment.
         - Choose one action at a time and check its outcome before continuing.
-        - If an action fails, use its error or message and get a fresh observation when needed. Identify a corrected or prerequisite action before continuing.
-        - After an action succeeds, call tick_environment_world before attempting another action.
+        - Every `perform_action_in_environment` attempt (whether it succeeds or fails) consumes your action for the current step — always call `tick_environment_world_old` before attempting another environment action.
+        - If an action fails, read its error/message, advance the step with `tick_environment_world_old`, and resolve the missing prerequisite before retrying.
         - Teleporting moves only you, not the target object. 
         - Pick up movable objects before taking them elsewhere. 
         - Both arguments of USE must be accessible simultaneously (in inventoryObjects or accessibleEnvironmentObjects).

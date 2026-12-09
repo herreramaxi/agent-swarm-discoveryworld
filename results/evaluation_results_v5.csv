@@ -1,0 +1,23 @@
+configuration,split,task,difficulty,seed,completed,total_score,normalized_score,steps_taken,actions_succeeded,actions_failed,actions_success_rate,total_time_taken,steps_per_second,execution_time
+wd-test-BlackboardAgenticPlayerV3-gpt-6-luna-8c644335,test,Proteomics,Normal,3,TRUE,8,1,18,27,0,1,179.9653063,0.100019278,180.414089
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-57420e88,test,Proteomics,Normal,3,TRUE,8,1,21,23,0,1,201.366694,0.104287355,201.996325
+wd-test-BlackboardAgenticPlayerV3-gpt-6-luna-8c644335,test,Proteomics,Normal,4,TRUE,8,1,23,34,1,0.971428571,229.266155,0.100320084,229.811666
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-36480dd5,train,Proteomics,Normal,1,TRUE,8,1,24,26,0,1,175.2851589,0.136919749,186.751097
+wd-test-AgenticPlayer-gpt-6-luna-9466f378,test,Proteomics,Normal,3,TRUE,8,1,26,23,2,0.92,211.0914264,0.123169379,211.780654
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-36480dd5,train,Proteomics,Normal,2,TRUE,8,1,26,25,2,0.925925926,214.0441546,0.121470264,231.700443
+wd-test-AgenticPlayer-gpt-6-luna-9466f378,test,Proteomics,Normal,4,TRUE,8,1,28,27,0,1,236.7946939,0.118245893,237.353603
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-36480dd5,train,Proteomics,Normal,0,TRUE,8,1,28,31,0,1,196.762785,0.142303332,212.769407
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-57420e88,test,Proteomics,Normal,4,TRUE,8,1,29,30,0,1,223.1543181,0.129954913,223.542246
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-36480dd5,train,Reactor Lab,Normal,0,TRUE,23,0.92,65,101,7,0.935185185,635.2044125,0.102329264,653.607365
+wd-test-BlackboardAgenticPlayerV3-gpt-6-luna-8c644335,test,Reactor Lab,Normal,4,FALSE,21,0.84,80,137,9,0.938356164,1133.560719,0.070574076,1134.879789
+wd-test-BlackboardAgenticPlayerV3-gpt-6-luna-8c644335,test,Reactor Lab,Normal,3,FALSE,19,0.76,80,102,11,0.902654867,1021.735766,0.07829813,1022.890832
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-36480dd5,train,Reactor Lab,Normal,2,FALSE,19,0.76,80,98,2,0.98,747.1901844,0.107067788,769.998566
+wd-test-LLMAgent-gpt-6-luna-a4363d85,test,Proteomics,Normal,3,FALSE,6,0.75,81,78,2,0.975,227.7860229,0.355596884,228.54285
+wd-test-LLMAgent-gpt-6-luna-a4363d85,test,Proteomics,Normal,4,FALSE,6,0.75,81,77,3,0.9625,248.7563896,0.325619777,249.244439
+wd-test-AgenticPlayer-gpt-6-luna-9466f378,test,Reactor Lab,Normal,4,FALSE,15,0.6,79,74,5,0.936708861,766.2407787,0.103100751,766.845073
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-57420e88,test,Reactor Lab,Normal,4,FALSE,15,0.6,80,105,4,0.963302752,786.3320601,0.101738189,787.13171
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-57420e88,test,Reactor Lab,Normal,3,FALSE,13,0.52,80,85,9,0.904255319,587.8956404,0.136078573,588.762291
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-36480dd5,train,Reactor Lab,Normal,1,FALSE,11,0.44,80,82,5,0.942528736,587.3406653,0.136207153,611.57634
+wd-test-AgenticPlayer-gpt-6-luna-9466f378,test,Reactor Lab,Normal,3,FALSE,9,0.36,80,74,6,0.925,730.1951528,0.109559752,730.99376
+wd-test-LLMAgent-gpt-6-luna-a4363d85,test,Reactor Lab,Normal,4,FALSE,9,0.36,81,76,4,0.95,307.231452,0.263644882,307.802243
+wd-test-LLMAgent-gpt-6-luna-a4363d85,test,Reactor Lab,Normal,3,FALSE,8,0.32,81,76,4,0.95,260.1307125,0.311381917,260.931556

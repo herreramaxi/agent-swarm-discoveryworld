@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 from pathlib import Path
@@ -41,7 +42,8 @@ def _find_project_root() -> Path:
         if (parent / "pyproject.toml").is_file():
             return parent
     return Path.cwd()
-DEFAULT_SKILLS_DIR: Path = _find_project_root() / "skills"
+DEFAULT_MEMORY_DIR: Path = _find_project_root() / "agentic_memory"
+DEFAULT_SKILLS_DIR: Path = DEFAULT_MEMORY_DIR / "skills"
 
 class SkillsManager: 
     skills_location:str = ""
@@ -159,13 +161,9 @@ class SkillsManager:
         skill_dir = base_dir / name
         skill_dir.mkdir(parents=True, exist_ok=True)
         
-        # Escape description if it contains special YAML characters
-        escaped_description = description
-        if ':' in description or '"' in description or "'" in description:
-            # Quote and escape the description
-            escaped_description = description.replace('"', '\\"')
-            escaped_description = f'"{escaped_description}"'
-        
+        # Escape description as a valid single-line YAML double-quoted string
+        escaped_description = json.dumps(" ".join(description.split()))
+
         # Create SKILL.md content with YAML frontmatter
         skill_content = f"""---\nname: {name}\ndescription: {escaped_description}\n---\n\n{content}"""
         

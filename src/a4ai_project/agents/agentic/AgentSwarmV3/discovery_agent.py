@@ -35,6 +35,9 @@ from a4ai_project.agents.agentic.AgentSwarmV3.tools.environment_tools import (
     make_world_step_advancer,
     perform_action_in_environment,
 )
+from a4ai_project.agents.agentic.common.middleware.episodic_middleware import (
+    EpisodicMiddleware,
+)
 from a4ai_project.agents.agentic.common.middleware.skill_middleware import SkillMiddleware
 from a4ai_project.agents.shared_model import FinishEpisode
 
@@ -52,8 +55,8 @@ class DiscoveryAgent(SwarmAgentBase):
     environment: SharedEnvironment
     max_num_steps: int
     step_barrier: PhaseBarrier | None = None
-    use_skills: bool = False
-    skills_dir: str | Path | None = None
+    use_memory: bool = False
+    memory_dir: str | Path | None = None
     agent: Any | None = None
     message_history: list[Any] = field(default_factory=list)
     uuid: int = 0
@@ -63,8 +66,16 @@ class DiscoveryAgent(SwarmAgentBase):
     def __post_init__(self) -> None:
         self.uuid = self.environment.agent_uuid(self.agent_idx)
         middleware = build_swarm_middleware()
-        if self.use_skills:
-            middleware.append(SkillMiddleware(skills_location=self.skills_dir))
+        if self.use_memory:
+            base = Path(self.memory_dir) if self.memory_dir is not None else None
+            middleware.append(
+                SkillMiddleware(skills_location=base / "skills" if base else None)
+            )
+            middleware.append(
+                EpisodicMiddleware(
+                    episodic_location=base / "episodic" if base else None
+                )
+            )
         
         self.agent = create_agent(
             model=self.model,

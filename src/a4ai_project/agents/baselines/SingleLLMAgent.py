@@ -60,7 +60,7 @@ class SingleLLMAgent(BaseAgent):
     def _prompt(self, view: StepView, in_dialog: bool) -> str:
         json_options = {"separators": (",", ":")} if self.compact_prompt else {"indent": 2}
         prompt = (
-            f"You are DiscoveryWorld agent {self.agent_idx}."
+            f"You are DiscoveryWorld agent {self.agent_idx}. "
             f"Your task is: {self.task_description}\n"          
             "Choose one action at a time and check its outcome before continuing.\n"
             "Teleporting moves only you, not the target object. Pick up movable objects "

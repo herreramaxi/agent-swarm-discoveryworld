@@ -21,7 +21,13 @@ from a4ai_project.agents.agentic.AgentSwarmV3.library.swarm import Swarm
 from a4ai_project.agents.agentic.AgentSwarmV3.tools.environment_tools import (
     make_world_step_advancer,
 )
-from a4ai_project.agents.agentic.common.learners.skills_learner import SkillsLearner
+from a4ai_project.agents.agentic.common.learners.episodic_learner import (
+    EpisodicLearner,
+)
+from a4ai_project.agents.agentic.common.learners.skills_learner import (
+    SkillsLearner,
+    build_episode_digest,
+)
 from a4ai_project.ui.board_data_manager import BoardDataManager
 
 
@@ -76,8 +82,8 @@ class SwarmAgentRunnerV3:
                 environment=self._env,
                 max_num_steps=self.config.numSteps,
                 step_barrier=step_barrier,
-                use_skills=self.config.use_skills,
-                skills_dir=self.config.skills_dir,
+                use_memory=self.config.use_memory,
+                memory_dir=self.config.memory_dir,
             )
             for i in range(self.config.numUserAgents)
         ]
@@ -95,13 +101,25 @@ class SwarmAgentRunnerV3:
 
         self.on_run_finished()
 
-        if self.config.learn_skills:
+        if self.config.learn_memory:
+            base = (
+                Path(self.config.memory_dir)
+                if self.config.memory_dir is not None
+                else None
+            )
+            scorecard = self._env.task_scorecard()
+            digest = build_episode_digest(agents, storage, scorecard)
+
+            reflection = EpisodicLearner(
+                model=self.config.model,
+                episodic_location=base / "episodic" if base else None,
+            ).learn(task_description=task_description, digest=digest)
+            logging.info(f"EpisodicLearner reflection: {reflection}")
+
             response = SkillsLearner(
-                agents=agents,
-                blackboard=storage,
-                scorecard=self._env.task_scorecard(),
-                skills_location=self.config.skills_dir,
-            ).learn()
+                model=self.config.model,
+                skills_location=base / "skills" if base else None,
+            ).learn(digest=digest)
             logging.info(f"SkillsLearner response: {response}")
 
         return self.build_result(agents, result, delta_time)
