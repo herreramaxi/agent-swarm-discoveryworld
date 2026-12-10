@@ -12,10 +12,14 @@ models: dict[str, BaseChatModel] = {
     "openai/gpt-oss-20b": ChatGroq(
         model="openai/gpt-oss-20b",
         temperature=0,
+        max_retries=5,
+        timeout=60,
     ),
     "openai/gpt-oss-120b": ChatGroq(
         model="openai/gpt-oss-120b",
-        temperature=0
+        temperature=0,
+        max_retries=5,
+        timeout=60,
     ),
     "openai/gpt-oss-120b-high": ChatGroq(
         model="openai/gpt-oss-120b",

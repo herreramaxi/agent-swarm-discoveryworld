@@ -39,6 +39,7 @@ class SwarmAgentRunnerV3:
     _env: SharedEnvironment | None = None
     _env_manager: EnvironmentManager | None = None
     _board_data_manager: BoardDataManager | None = None
+    agents: list[DiscoveryAgent] | None = None
 
     def __post_init__(self) -> None:
         print("SwarmAgentRunnerV3 - __post_init__")
@@ -84,9 +85,13 @@ class SwarmAgentRunnerV3:
                 step_barrier=step_barrier,
                 use_memory=self.config.use_memory,
                 memory_dir=self.config.memory_dir,
+                enable_compaction=self.config.enable_compaction,
+                compaction_trigger_tokens=self.config.compaction_trigger_tokens,
+                compaction_keep_messages=self.config.compaction_keep_messages,
             )
             for i in range(self.config.numUserAgents)
         ]
+        self.agents = agents
 
         swarm.join(agents)
         self.on_agents_joined(agents)

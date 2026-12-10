@@ -1,0 +1,11 @@
+configuration,thread_id,split,task,difficulty,task_name,seed,completed,total_score,normalized_score,steps_taken,actions_succeeded,actions_failed,actions_success_rate,total_time_taken,steps_per_second,execution_time
+wd-train-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-8938a9a1,731212,train,Proteomics,Challenge,ProteomicsTaskChallenge,2,True,8,1.0,25,26,1,0.9629629629629629,149.09182357788086,0.16768189830974056,157.642863
+wd-test-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-72084946,732213,test,Proteomics,Challenge,ProteomicsTaskChallenge,3,True,8,1.0,26,26,1,0.9629629629629629,163.26262664794922,0.15925261361906792,163.711403
+wd-train-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-8938a9a1,731210,train,Proteomics,Challenge,ProteomicsTaskChallenge,0,True,8,1.0,27,30,1,0.967741935483871,201.03786325454712,0.13430305895070893,212.672281
+wd-test-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-72084946,732214,test,Proteomics,Challenge,ProteomicsTaskChallenge,4,True,8,1.0,30,32,0,1.0,180.0999252796173,0.1665741945946006,180.444255
+wd-train-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-8938a9a1,731211,train,Proteomics,Challenge,ProteomicsTaskChallenge,1,True,8,1.0,33,34,3,0.918918918918919,264.13490533828735,0.12493615699044273,277.881444
+wd-train-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-8938a9a1,731111,train,Reactor Lab,Normal,ReactorTaskNormal,1,True,25,1.0,77,111,6,0.9487179487179487,608.5459866523743,0.12653111135212444,621.548432
+wd-train-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-8938a9a1,731110,train,Reactor Lab,Normal,ReactorTaskNormal,0,True,23,0.92,97,163,18,0.9005524861878453,978.1629078388214,0.09916548585379742,993.550296
+wd-train-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-8938a9a1,731112,train,Reactor Lab,Normal,ReactorTaskNormal,2,True,21,0.84,75,88,7,0.9263157894736842,430.45081424713135,0.17423593478659524,441.759175
+wd-test-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-72084946,732113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,21,0.84,100,132,13,0.9103448275862069,988.5800170898438,0.10115519054732404,989.120695
+wd-test-BlackboardAgenticPlayerV3-mem-compact-gpt-6-luna-72084946,732114,test,Reactor Lab,Normal,ReactorTaskNormal,4,False,19,0.76,100,114,8,0.9344262295081968,759.9669618606567,0.13158466751655376,760.509944

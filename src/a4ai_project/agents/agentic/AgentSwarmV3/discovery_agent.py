@@ -35,6 +35,9 @@ from a4ai_project.agents.agentic.AgentSwarmV3.tools.environment_tools import (
     make_world_step_advancer,
     perform_action_in_environment,
 )
+from a4ai_project.agents.agentic.common.middleware.compaction_middleware import (
+    build_compaction_middleware,
+)
 from a4ai_project.agents.agentic.common.middleware.episodic_middleware import (
     EpisodicMiddleware,
 )
@@ -57,6 +60,9 @@ class DiscoveryAgent(SwarmAgentBase):
     step_barrier: PhaseBarrier | None = None
     use_memory: bool = False
     memory_dir: str | Path | None = None
+    enable_compaction: bool = False
+    compaction_trigger_tokens: int = 28_000
+    compaction_keep_messages: int = 10
     agent: Any | None = None
     message_history: list[Any] = field(default_factory=list)
     uuid: int = 0
@@ -66,6 +72,14 @@ class DiscoveryAgent(SwarmAgentBase):
     def __post_init__(self) -> None:
         self.uuid = self.environment.agent_uuid(self.agent_idx)
         middleware = build_swarm_middleware()
+        if self.enable_compaction:
+            middleware.append(
+                build_compaction_middleware(
+                    model=self.model,
+                    trigger_tokens=self.compaction_trigger_tokens,
+                    keep_messages=self.compaction_keep_messages,
+                )
+            )
         if self.use_memory:
             base = Path(self.memory_dir) if self.memory_dir is not None else None
             middleware.append(

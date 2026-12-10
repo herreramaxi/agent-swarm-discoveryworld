@@ -19,3 +19,6 @@ class RunnerConfiguration:
     use_memory: bool = False
     learn_memory: bool = False
     memory_dir: str | Path | None = None
+    enable_compaction: bool = False
+    compaction_trigger_tokens: int = 28_000
+    compaction_keep_messages: int = 10
