@@ -1,0 +1,19 @@
+configuration,thread_id,split,task,difficulty,task_name,seed,completed,total_score,normalized_score,steps_taken,actions_succeeded,actions_failed,actions_success_rate,total_time_taken,steps_per_second,execution_time
+wd-test-BlackboardAgenticPlayerV3-gpt-6-luna-4bb7fad1,620214,test,Proteomics,Challenge,ProteomicsTaskChallenge,4,True,8,1.0,20,31,0,1.0,158.9755253791809,0.125805528569866,159.557764
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e3e7d52e,622213,test,Proteomics,Challenge,ProteomicsTaskChallenge,3,True,8,1.0,20,21,0,1.0,139.74047589302063,0.14312245519552366,140.416623
+wd-test-BlackboardAgenticPlayerV3-gpt-6-luna-4bb7fad1,620213,test,Proteomics,Challenge,ProteomicsTaskChallenge,3,True,8,1.0,25,35,1,0.9722222222222222,216.52901649475098,0.11545796681067935,219.891652
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e1102769,621212,train,Proteomics,Challenge,ProteomicsTaskChallenge,2,True,8,1.0,26,28,1,0.9655172413793104,163.16689324378967,0.15934605043409805,175.657334
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e3e7d52e,622214,test,Proteomics,Challenge,ProteomicsTaskChallenge,4,True,8,1.0,26,28,0,1.0,152.81669425964355,0.1701384794767556,153.383233
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e1102769,621211,train,Proteomics,Challenge,ProteomicsTaskChallenge,1,True,8,1.0,27,27,1,0.9642857142857143,149.88938236236572,0.18013283912749758,166.10444
+wd-test-AgenticPlayer-gpt-6-luna-6b15f9ed,610213,test,Proteomics,Challenge,ProteomicsTaskChallenge,3,True,8,1.0,28,26,1,0.9629629629629629,205.96903157234192,0.13594276666861754,206.607035
+wd-test-AgenticPlayer-gpt-6-luna-6b15f9ed,610214,test,Proteomics,Challenge,ProteomicsTaskChallenge,4,True,8,1.0,31,29,2,0.9354838709677419,221.81859230995178,0.1397538397353232,222.309632
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e1102769,621210,train,Proteomics,Challenge,ProteomicsTaskChallenge,0,True,8,1.0,31,32,0,1.0,214.75220608711243,0.14435241697784987,228.346082
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e1102769,621110,train,Reactor Lab,Normal,ReactorTaskNormal,0,True,23,0.92,73,126,12,0.9130434782608695,898.8209807872772,0.08121750778009132,914.755225
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e3e7d52e,622114,test,Reactor Lab,Normal,ReactorTaskNormal,4,True,23,0.92,99,127,2,0.9844961240310077,773.2164523601532,0.12803659272615583,773.851288
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e1102769,621112,train,Reactor Lab,Normal,ReactorTaskNormal,2,True,21,0.84,86,107,1,0.9907407407407407,568.7651507854462,0.15120476330386418,586.217489
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e1102769,621111,train,Reactor Lab,Normal,ReactorTaskNormal,1,True,20,0.8,56,76,2,0.9743589743589743,392.6156084537506,0.1426331475219399,409.719515
+wd-test-BlackboardAgenticPlayerV3-gpt-6-luna-4bb7fad1,620114,test,Reactor Lab,Normal,ReactorTaskNormal,4,False,20,0.8,100,154,14,0.9166666666666666,1113.985799074173,0.0897677511536587,1114.729831
+wd-test-BlackboardAgenticPlayerV3-gpt-6-luna-4bb7fad1,620113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,19,0.76,100,155,4,0.9748427672955975,1427.3592998981476,0.07005944474326523,1428.056497
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-e3e7d52e,622113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,19,0.76,100,127,0,1.0,785.6006073951721,0.12729114394599506,786.262219
+wd-test-AgenticPlayer-gpt-6-luna-6b15f9ed,610114,test,Reactor Lab,Normal,ReactorTaskNormal,4,False,18,0.72,100,89,12,0.8811881188118812,1066.7619519233704,0.09374162606727783,1067.305973
+wd-test-AgenticPlayer-gpt-6-luna-6b15f9ed,610113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,11,0.44,100,96,4,0.96,991.3717193603516,0.10087033758086376,991.938117

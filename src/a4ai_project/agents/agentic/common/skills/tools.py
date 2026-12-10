@@ -25,7 +25,7 @@ def make_create_skill_tool(skills_location: str | Path | None = None) -> BaseToo
         Args:
             name: Short kebab-case skill name.
             description: One sentence stating the task or situation when an agent should load this skill.
-            content: Generalizable step-by-step markdown procedure (no run-specific UUIDs, coordinates, or answers).
+            content: Compact step-by-step markdown procedure (<= 180 words, 5-6 concise numbered bullets; no UUIDs, coordinates, numbers, or seed-specific causal variables).
         """
         sm = SkillsManager(skills_location)
         skill_path_created = str(sm.create_skill(name, description, content))

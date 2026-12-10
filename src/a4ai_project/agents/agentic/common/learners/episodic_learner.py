@@ -8,9 +8,9 @@ from a4ai_project.agents.agentic.common.episodic.manager import (
     EpisodicMemoryManager,
 )
 
-EPISODIC_SYSTEM_PROMPT = """Reflect on this completed multi-agent DiscoveryWorld episode to store concise takeaways for similar future episodes.
-- Capture what worked (effective tactics, role splits, handoffs) and what to avoid (errors, unmet preconditions, wasted steps).
-- Keep takeaways generic across world seeds: no UUIDs, coordinates, specific numerical readings/formulas, or one-off answers, and never assert that one specific instrument, property, channel, or specimen is always causal across runs (record how to systematically test and verify candidates instead).
+EPISODIC_SYSTEM_PROMPT = """Write a concise Reflexion-style post-mortem on this completed multi-agent DiscoveryWorld episode for Episodic Memory.
+- Scope (Episodic Memory, NOT Procedural SOP): do NOT restate full step-by-step task workflows (Procedural Skills already store the SOP). Focus strictly on concrete tactical lessons from this run: action-precondition traps, step-budget pacing bottlenecks, verification checks, and coordination/handoff friction.
+- Keep takeaways generic across world seeds: no UUIDs, coordinates, specific numerical readings/formulas, or one-off answers, and never claim a single specific instrument, property, channel, or specimen is always causal across runs (highlight pitfalls like trusting an unverified 2-point fit or skipping candidate instruments instead).
 - Runtime agents only observe the world and `taskProgress` via `get_observation` (never `<SCORECARD>` or rubrics); express advice strictly in observable world actions."""
 
 

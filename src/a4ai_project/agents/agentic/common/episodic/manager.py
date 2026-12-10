@@ -16,16 +16,16 @@ DEFAULT_EPISODIC_DIR: Path = DEFAULT_MEMORY_DIR / "episodic"
 
 class EpisodeReflection(BaseModel):
     context_tags: str = Field(
-        description="2-4 comma-separated reusable domain or mechanic tags (e.g. 'reactor_calibration, microscope, role_split')."
+        description="2-4 comma-separated general mechanic or domain tags (e.g. 'instrument_calibration, dialogue_tuning, step_budget, role_handoff')."
     )
     episode_summary: str = Field(
-        description="One concise sentence summarizing what was attempted and achieved."
+        description="One short sentence stating the outcome and main bottleneck or turning point."
     )
     what_worked: str = Field(
-        description="1-2 actionable sentences on effective strategies and team coordination."
+        description="1 concise sentence on a specific coordination, pacing, or verification tactic that saved steps (do not repeat generic task instructions)."
     )
     what_to_avoid: str = Field(
-        description="1-2 actionable sentences on errors, unmet preconditions, or wasted steps to avoid."
+        description="1-2 concise sentences on concrete failure traps, action-precondition errors, or premature assumptions hit in this run."
     )
 
 
@@ -62,7 +62,7 @@ class EpisodicMemoryManager:
         return doc_id
 
     def recall_prompt(
-        self, query: str, k: int = 3, max_distance: float = 0.55
+        self, query: str, k: int = 2, max_distance: float = 0.55
     ) -> str:
         if not query or not query.strip():
             return ""
@@ -82,7 +82,7 @@ class EpisodicMemoryManager:
         if not hits:
             return ""
 
-        lines = ["## Episodic Memory (Takeaways from Similar Past Episodes)"]
+        lines = ["## Episodic Memory (Pitfalls & Pacing Lessons from Past Runs)"]
         for i, m in enumerate(hits, 1):
             lines.append(
                 f"{i}. **Summary:** {m['episode_summary']}\n"

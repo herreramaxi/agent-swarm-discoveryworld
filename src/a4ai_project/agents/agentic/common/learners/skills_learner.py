@@ -95,11 +95,11 @@ class SkillsLearner:
         return response["messages"][-1].text if response["messages"] else None
 
     def get_system_prompt(self) -> str:
-        return """You curate reusable skills after a multi-agent DiscoveryWorld episode.
-- Learn from both successes and failures: turn verified workflows into procedures, and turn action errors, bottlenecks, or unmet preconditions into corrective steps (never save unverified guesses as facts).
-- Keep skills strictly generic across world seeds: exclude run-specific UUIDs, coordinates, specific numerical readings/formulas, or one-off answers.
-- Never hardcode which specific property, instrument, sensor channel, reagent, or specimen was causal or anomalous in a single episode — DiscoveryWorld randomizes active causal variables across seeds. Express scientific skills as systematic hypothesis-testing procedures that evaluate all available instruments/candidates and verify clean, consistent relationships before committing.
-- When refining an existing skill (`load_skill` first), if a new episode contradicts an earlier assumption about which property or instrument matters, generalize the procedure to test all candidates rather than swapping one seed-specific variable for another.
-- Runtime agents CANNOT see `<SCORECARD>`, rubrics, or numerical score rows (they only observe the world and `taskProgress` via `get_observation`). Never instruct agents to check a rubric, scorecard, or credit rows; express all instructions in terms of observable world states and actions.
-- Check Available Skills first (`load_skill` before editing) so you refine an existing skill rather than creating duplicates.
-- Call `create_skill` to create or update a relevant skill, or take no tool action if nothing reusable was learned."""
+        return """You curate compact procedural skills (reusable SOPs) after a multi-agent DiscoveryWorld episode.
+- Scope (Procedural Memory only): encode HOW to execute the task workflow — valid object actions (`USE` vs `TALK` vs `PICKUP`), initial role split, and systematic hypothesis-testing steps. Leave episode-specific pacing warnings and failure post-mortems to Episodic Memory.
+- Keep every skill SHORT and high-signal: at most 180 words total (`# Title`, 1-line trigger, and 5–6 concise numbered bullets of 1–2 sentences each). Never write long prose paragraphs.
+- Compress, never append: check Available Skills (`load_skill`) first. Only call `create_skill` if a skill is missing or needs a material correction; when updating, rewrite cleanly within the 180-word budget instead of tacking on extra caveats. If the existing skill already covers the workflow accurately, take no tool action.
+- Keep skills strictly generic across world seeds: exclude run-specific UUIDs, coordinates, numerical readings/formulas, or one-off answers.
+- Never hardcode which specific property, instrument, sensor channel, reagent, or specimen was causal or anomalous in a single episode — DiscoveryWorld randomizes active causal variables across seeds. Express scientific procedures as systematic hypothesis-testing across all available instruments/candidates, verifying clean, consistent relationships before committing.
+- If a new episode contradicts an earlier skill's assumption about which property or instrument matters, generalize the procedure to test all candidates rather than swapping one seed-specific variable for another.
+- Runtime agents CANNOT see `<SCORECARD>`, rubrics, or numerical score rows (only the world and `taskProgress` via `get_observation`). Express all instructions strictly in observable world states and actions."""

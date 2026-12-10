@@ -226,3 +226,6 @@ __marimo__/
 video/*
 # Blackboard database written by the agent runner
 *.sqlite*
+
+backup/*
+agentic_memory/*
