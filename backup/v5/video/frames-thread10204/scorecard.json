@@ -1,0 +1,68 @@
+[
+    {
+        "completed": true,
+        "completedSuccessfully": true,
+        "criticalHypotheses": [
+            "When performing a clustering analysis, the prismatic beast has proteomics values that appear to be outliers compared to the other animals, whose proteomics values all cluster together."
+        ],
+        "criticalQuestions": [
+            "Does it clearly state that the prismatic beast has proteomics values that appear to be outliers compared to the other animals, whose proteomics values all cluster together?"
+        ],
+        "maxScore": 8,
+        "score": 8,
+        "scoreCard": [
+            {
+                "associatedNotes": "The proteomics meter has been in the inventory of the agent with uuid 33276",
+                "associatedUUIDs": [
+                    33276
+                ],
+                "completed": true,
+                "description": "The proteomics meter has been in an agent's inventory",
+                "maxScore": 1,
+                "name": "Take proteomics meter",
+                "score": 1
+            },
+            {
+                "associatedNotes": "The flag has been in the inventory of the agent with uuid 63296",
+                "associatedUUIDs": [
+                    33979
+                ],
+                "completed": true,
+                "description": "The flag has been in an agent's inventory",
+                "maxScore": 1,
+                "name": "Take flag",
+                "score": 1
+            },
+            {
+                "associatedNotes": "The following animal types have been investigated: {'vortisquid', 'echojelly', 'animaplant', 'spheroid', 'prismatic beast'}",
+                "associatedUUIDs": [
+                    25282,
+                    4429,
+                    9390,
+                    41429,
+                    23195
+                ],
+                "completed": true,
+                "description": "The proteomics meter has been used on each of the 5 different animal types",
+                "maxScore": 5,
+                "name": "Use proteomics meter",
+                "score": 5
+            },
+            {
+                "associatedNotes": "The flag has been placed near the correct statue",
+                "associatedUUIDs": [
+                    33979,
+                    41261
+                ],
+                "completed": true,
+                "description": "The flag has been moved to the correct location",
+                "maxScore": 1,
+                "name": "Move flag to correct location",
+                "score": 1
+            }
+        ],
+        "scoreNormalized": 1.0,
+        "taskDescription": "You are in a biological preserve on Planet X, that has 5 different animal species. We suspect that one of these animal species is not native to the area, but migrated from an isolated island in the recent past. Your task is to use the proteomics meter to analyze the proteins of each of the 5 animal species, which can be found throughout the environment away from the central statue area, and determine which species is the anomoly. Once you have completed your task, return to the statue area and drop the red flag directly beside the statue of the animal species that is the anomoly.",
+        "taskName": "ProteomicsTaskNormal"
+    }
+]

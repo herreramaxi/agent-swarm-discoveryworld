@@ -16,8 +16,10 @@ ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(ROOT / ".env")
 
 FRAMES_ROOT = ROOT / "notebooks" / "video"
+BACKUP_ROOT = ROOT / "backup"
 FRAME_NAME = re.compile(r"ui_agent_(\d+)_frame_(\d+)\.png$")
 SHARED_FRAME_NAME = re.compile(r"shared_world_frame_(\d+)\.png$")
+THREAD_FOLDER_NAME = re.compile(r"^frames-thread")
 
 @dataclass
 class BoardDataManager:
@@ -84,18 +86,63 @@ class BoardDataManager:
         self._agents_path.write_text(json.dumps(records), encoding="utf-8")        
 
     @classmethod
-    def list_runs(cls) -> list[Path]:
-        """Thread run folders, ordered by thread number."""
-        found: set[Path] = set()
-        for root in (FRAMES_ROOT, ROOT / "video"):
-            if root.exists():
-                found.update(path.resolve() for path in root.glob("frames-thread*") if path.is_dir())
+    def run_roots(cls) -> list[Path]:
+        """Live frame roots plus the archived ``backup/`` tree when present."""
+        roots = [FRAMES_ROOT, ROOT / "video"]
+        if BACKUP_ROOT.exists():
+            roots.append(BACKUP_ROOT)
+        return roots
 
-        def sort_key(path: Path) -> tuple[int, str]:
+    @classmethod
+    def list_runs(cls) -> list[Path]:
+        """Thread run folders from live video dirs and ``backup/`` archives."""
+        found: set[Path] = set()
+        for root in cls.run_roots():
+            if not root.exists():
+                continue
+            # Live roots are flat; backup nests runs under v5/video, SwarmV1, etc.
+            matches = root.rglob("frames-thread*") if root == BACKUP_ROOT else root.glob("frames-thread*")
+            found.update(
+                path.resolve()
+                for path in matches
+                if path.is_dir() and THREAD_FOLDER_NAME.match(path.name)
+            )
+
+        def sort_key(path: Path) -> tuple[int, str, int, str]:
+            # Live notebooks/video first, then backup/<version>, then thread number.
+            try:
+                rel = path.relative_to(ROOT)
+                parts = rel.parts
+            except ValueError:
+                parts = (path.name,)
+            is_backup = 1 if parts and parts[0] == "backup" else 0
+            version = parts[1] if is_backup and len(parts) > 1 else ""
             match = re.search(r"(\d+)$", path.name)
-            return (int(match.group(1)) if match else 0, str(path))
+            thread_no = int(match.group(1)) if match else 0
+            return (is_backup, version, thread_no, str(path))
 
         return sorted(found, key=sort_key)
+
+    @classmethod
+    def run_label(cls, path: Path) -> str:
+        """Dropdown label distinguishing live vs backup/<version> runs."""
+        path = Path(path).resolve()
+        scenario = str(cls(path).run_info().get("scenario") or "").strip()
+        try:
+            parts = path.relative_to(ROOT).parts
+        except ValueError:
+            parts = (path.name,)
+
+        if parts and parts[0] == "backup":
+            version = parts[1] if len(parts) > 1 else "backup"
+            label = f"{version} / {path.name}"
+        elif parts[:2] == ("notebooks", "video"):
+            label = f"live / {path.name}"
+        else:
+            # e.g. top-level video/frames-thread1 vs notebooks/video/frames-thread1
+            parent = "/".join(parts[:-1]) if len(parts) > 1 else path.parent.name
+            label = f"live ({parent}) / {path.name}"
+        return f"{label} · {scenario}" if scenario else label
 
     @classmethod
     def latest(cls) -> BoardDataManager | None:

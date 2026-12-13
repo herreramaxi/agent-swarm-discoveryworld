@@ -45,6 +45,7 @@ class EpisodicMemoryManager:
         self._collection = self._open_collection()
 
     def _open_collection(self):
+        #https://docs.trychroma.com/docs/collections/configure#what-is-an-hnsw-index
         return self._client.get_or_create_collection(
             name="episodic_memory",
             embedding_function=self._ef,

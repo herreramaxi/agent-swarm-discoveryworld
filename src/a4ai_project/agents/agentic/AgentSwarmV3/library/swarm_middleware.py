@@ -29,7 +29,8 @@ def format_incoming_messages(messages: list[BoardMessage]) -> str:
         lines.append(f"- [{m.created_at}] {m.author}: {m.body}")
     return "\n".join(lines)
 
-
+#Declares allowed jump targets: can_jump_to=["end"] tells LangChain this hook is permitted to jump straight to "end" 
+#(skipping the model call and remaining downstream hooks). Without declaring the target, a jump is rejected at runtime.
 @before_model(can_jump_to=["end"])
 def swarm_mailbox_middleware(
     state: AgentState[Any], runtime: Runtime[Any]
@@ -41,6 +42,7 @@ def swarm_mailbox_middleware(
         return None
 
     if blackboard.is_stopped():
+        #https://docs.langchain.com/oss/python/langchain/middleware/custom#agent-jumps
         return {"jump_to": "end"}
 
     nickname: str | None = getattr(ctx, "agent_nickname", None)

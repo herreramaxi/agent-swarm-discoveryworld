@@ -18,7 +18,7 @@ import requests
 import streamlit as st
 
 from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import BoardMessage
-from a4ai_project.ui.board_data_manager import BoardDataManager
+from a4ai_project.ui.board_data_manager import BACKUP_ROOT, BoardDataManager
 from a4ai_project.ui.board_view import BOARD_CSS, DARK_VARS, PANEL_HEIGHT, agent_fields, messages_html, scorecard_html, stats_html
 
 STATUS_API = "http://127.0.0.1:8082"
@@ -311,26 +311,21 @@ def load_board(selected: Path | None, live_info: dict | None):
 
 
 def thread_folder_labels(folders: list[Path]) -> dict[str, str]:
-    counts: dict[str, int] = {}
-    for path in folders:
-        counts[path.name] = counts.get(path.name, 0) + 1
-    labels = {}
-    for path in folders:
-        scenario = str(BoardDataManager(path).run_info().get("scenario") or "").strip()
-        name = path.name if counts[path.name] == 1 else f"{path.parent.name}/{path.name}"
-        labels[folder_key(path)] = f"{name} · {scenario}" if scenario else name
-    return labels
+    """Labels include live/ vs backup version (v5, v6, v7, v9, SwarmV1, ...)."""
+    return {folder_key(path): BoardDataManager.run_label(path) for path in folders}
 
 
 def default_thread_folder(folders: list[Path]) -> str:
-    """The folder the runner is serving, or the newest folder before the first choice."""
+    """Prefer the live API folder, then the newest live run, else newest backup."""
     keys = {folder_key(path) for path in folders}
     live = fetch_json("/run")
     if isinstance(live, dict) and live.get("threadFolder"):
         key = folder_key(live["threadFolder"])
         if key in keys:
             return key
-    newest = max(folders, key=lambda path: path.stat().st_mtime)
+    live_folders = [path for path in folders if BACKUP_ROOT.resolve() not in Path(path).resolve().parents]
+    pool = live_folders or folders
+    newest = max(pool, key=lambda path: path.stat().st_mtime)
     return folder_key(newest)
 
 

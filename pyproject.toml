@@ -1,7 +1,7 @@
 [project]
 name = "a4ai-project"
 version = "0.1.0"
-description = "Add your description here"
+description = "Collaborative multi-agent swarms (AgentSwarmV3) with continual memory for scientific discovery in DiscoveryWorld"
 readme = "README.md"
 authors = [
     { name = "herreramaxi", email = "herreramaxi@gmail.com" }

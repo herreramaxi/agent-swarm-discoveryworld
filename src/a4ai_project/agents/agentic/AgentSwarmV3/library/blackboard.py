@@ -26,10 +26,6 @@ class BoardMessage:
     def get_formatted_message(self) -> str:
         return f"{self.author}: {self.body}"
 
-    def get_formatted_message(self) -> str:
-        return f"{self.author}: {self.body}"
-
-
 @dataclass
 class WaitOutcome:
     """Result of waiting for a Blackboard message (zero timeouts)."""

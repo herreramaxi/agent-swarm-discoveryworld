@@ -14,7 +14,7 @@ from urllib.parse import quote
 import gradio as gr
 
 from a4ai_project.agents.agentic.AgentSwarm.communication.blackboard import BoardMessage
-from a4ai_project.ui.board_data_manager import FRAMES_ROOT, ROOT, BoardDataManager
+from a4ai_project.ui.board_data_manager import BACKUP_ROOT, FRAMES_ROOT, ROOT, BoardDataManager
 from a4ai_project.ui.board_view import BOARD_CSS, DARK_VARS, PANEL_HEIGHT, agent_fields, messages_html, scorecard_html, stats_html
 
 # Frames stay pixelated and letterboxed by CSS, so the viewports are not
@@ -196,7 +196,7 @@ def launch(**kwargs) -> gr.Blocks:
         server_port=7861,
         css=PAGE_CSS,
         theme=gr.themes.Soft(),
-        allowed_paths=[str(FRAMES_ROOT), str(ROOT / "video")],
+        allowed_paths=[str(FRAMES_ROOT), str(ROOT / "video"), str(BACKUP_ROOT)],
         **kwargs,
     )
     return demo
