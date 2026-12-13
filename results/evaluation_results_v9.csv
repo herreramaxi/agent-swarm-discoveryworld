@@ -1,0 +1,21 @@
+configuration,thread_id,split,task,difficulty,task_name,seed,completed,total_score,normalized_score,steps_taken,actions_succeeded,actions_failed,actions_success_rate,total_time_taken,steps_per_second,execution_time
+wd-test-BlackboardAgenticPlayerV3-2a-gpt-6-luna-b157f6ec,920115,test,Reactor Lab,Normal,ReactorTaskNormal,5,True,25,1.0,166,186,8,0.9587628865979382,1164.6668100357056,0.14253003397161362,1165.303632
+wd-test-BlackboardAgenticPlayerV3-3a-mem-gpt-6-luna-3cc33e35,942114,test,Reactor Lab,Normal,ReactorTaskNormal,4,True,23,0.92,47,105,2,0.9813084112149533,344.7763867378235,0.1363202406194365,345.594159
+wd-test-BlackboardAgenticPlayerV3-3a-mem-gpt-6-luna-3cc33e35,942115,test,Reactor Lab,Normal,ReactorTaskNormal,5,True,23,0.92,53,111,0,1.0,491.7701561450958,0.10777392515124984,492.54421
+wd-test-BlackboardAgenticPlayerV3-3a-mem-gpt-6-luna-3cc33e35,942116,test,Reactor Lab,Normal,ReactorTaskNormal,6,True,23,0.92,63,130,3,0.9774436090225563,530.0687129497528,0.1188525156472912,530.758237
+wd-test-BlackboardAgenticPlayerV3-2a-mem-gpt-6-luna-f3cba759,922114,test,Reactor Lab,Normal,ReactorTaskNormal,4,True,23,0.92,88,118,0,1.0,575.0153226852417,0.15303940004424965,575.636662
+wd-test-BlackboardAgenticPlayerV3-2a-mem-gpt-6-luna-f3cba759,922115,test,Reactor Lab,Normal,ReactorTaskNormal,5,True,23,0.92,109,127,3,0.9769230769230769,697.4504225254059,0.15628350988063167,698.112586
+wd-test-BlackboardAgenticPlayerV3-2a-mem-compact-gpt-6-luna-b3a606d4,932115,test,Reactor Lab,Normal,ReactorTaskNormal,5,True,23,0.92,168,200,36,0.847457627118644,1532.4787225723267,0.10962631815077034,1533.035484
+wd-test-BlackboardAgenticPlayerV3-2a-gpt-6-luna-b157f6ec,920116,test,Reactor Lab,Normal,ReactorTaskNormal,6,True,23,0.92,198,347,16,0.9559228650137741,2442.7729909420013,0.08105542378853865,2443.330618
+wd-test-AgenticPlayer-1a-gpt-6-luna-df303467,910115,test,Reactor Lab,Normal,ReactorTaskNormal,5,True,21,0.84,90,87,4,0.9560439560439561,809.2766785621643,0.11121042084136455,809.788602
+wd-test-BlackboardAgenticPlayerV3-2a-mem-gpt-6-luna-f3cba759,922116,test,Reactor Lab,Normal,ReactorTaskNormal,6,True,20,0.8,76,89,3,0.967391304347826,399.8454842567444,0.19007342334070157,400.328409
+wd-test-AgenticPlayer-1a-gpt-6-luna-df303467,910114,test,Reactor Lab,Normal,ReactorTaskNormal,4,False,21,0.84,200,189,11,0.945,2757.060451030731,0.0725410282263596,2757.753296
+wd-test-BlackboardAgenticPlayerV3-2a-gpt-6-luna-b157f6ec,920114,test,Reactor Lab,Normal,ReactorTaskNormal,4,False,21,0.84,200,304,13,0.9589905362776026,2370.698536634445,0.08436332030808497,2371.328476
+wd-test-BlackboardAgenticPlayerV3-2a-mem-compact-gpt-6-luna-b3a606d4,932114,test,Reactor Lab,Normal,ReactorTaskNormal,4,False,21,0.84,200,283,25,0.9188311688311688,1868.1408853530884,0.10705830677336681,1868.658306
+wd-test-AgenticPlayer-1a-gpt-6-luna-df303467,910113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,19,0.76,196,179,20,0.8994974874371859,3218.294227361679,0.06090182753758924,3218.777275
+wd-test-AgenticPlayer-1a-gpt-6-luna-df303467,910116,test,Reactor Lab,Normal,ReactorTaskNormal,6,False,19,0.76,198,190,9,0.9547738693467337,2646.6437714099884,0.07481173028983659,2647.168425
+wd-test-BlackboardAgenticPlayerV3-2a-gpt-6-luna-b157f6ec,920113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,19,0.76,200,228,13,0.946058091286307,2265.9707696437836,0.08826239185399577,2266.584728
+wd-test-BlackboardAgenticPlayerV3-2a-mem-gpt-6-luna-f3cba759,922113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,19,0.76,200,254,4,0.9844961240310077,1637.200336933136,0.12215975985849561,1637.723029
+wd-test-BlackboardAgenticPlayerV3-2a-mem-compact-gpt-6-luna-b3a606d4,932113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,19,0.76,200,296,12,0.961038961038961,1312.993468284607,0.15232368235715216,1313.413421
+wd-test-BlackboardAgenticPlayerV3-2a-mem-compact-gpt-6-luna-b3a606d4,932116,test,Reactor Lab,Normal,ReactorTaskNormal,6,False,19,0.76,200,315,40,0.8873239436619719,2115.862461090088,0.0945241024300608,2116.460706
+wd-test-BlackboardAgenticPlayerV3-3a-mem-gpt-6-luna-3cc33e35,942113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,19,0.76,200,364,1,0.9972602739726028,1813.7377617359161,0.11026952419438042,1814.517543

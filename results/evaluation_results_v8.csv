@@ -1,0 +1,11 @@
+configuration,thread_id,split,task,difficulty,task_name,seed,completed,total_score,normalized_score,steps_taken,actions_succeeded,actions_failed,actions_success_rate,total_time_taken,steps_per_second,execution_time
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-42b54d5a,841212,train,Proteomics,Challenge,ProteomicsTaskChallenge,2,True,8,1.0,16,38,0,1.0,155.43853282928467,0.10293457940427495,168.010556
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-42b54d5a,841211,train,Proteomics,Challenge,ProteomicsTaskChallenge,1,True,8,1.0,19,34,1,0.9714285714285714,207.5921766757965,0.09152560710258807,219.162598
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-66e86cbd,842213,test,Proteomics,Challenge,ProteomicsTaskChallenge,3,True,8,1.0,19,28,0,1.0,147.1918284893036,0.12908325275258556,147.826209
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-42b54d5a,841210,train,Proteomics,Challenge,ProteomicsTaskChallenge,0,True,8,1.0,20,38,1,0.9743589743589743,235.89641189575195,0.08478297672810071,249.93253
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-66e86cbd,842214,test,Proteomics,Challenge,ProteomicsTaskChallenge,4,True,8,1.0,21,39,1,0.975,212.38222098350525,0.09887833314273031,215.453057
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-42b54d5a,841112,train,Reactor Lab,Normal,ReactorTaskNormal,2,True,23,0.92,41,94,0,1.0,294.31076288223267,0.13930853088239248,310.172814
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-42b54d5a,841111,train,Reactor Lab,Normal,ReactorTaskNormal,1,True,23,0.92,52,105,0,1.0,440.95519852638245,0.11792581235866488,457.562105
+wd-train-BlackboardAgenticPlayerV3-mem-gpt-6-luna-42b54d5a,841110,train,Reactor Lab,Normal,ReactorTaskNormal,0,True,23,0.92,60,118,10,0.921875,546.1201367378235,0.10986593601620712,561.521312
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-66e86cbd,842113,test,Reactor Lab,Normal,ReactorTaskNormal,3,False,19,0.76,100,190,6,0.9693877551020408,960.2803566455841,0.10413625490509491,961.848334
+wd-test-BlackboardAgenticPlayerV3-mem-gpt-6-luna-66e86cbd,842114,test,Reactor Lab,Normal,ReactorTaskNormal,4,False,19,0.76,100,141,3,0.9791666666666666,869.1366600990295,0.11505670464827245,869.840327
